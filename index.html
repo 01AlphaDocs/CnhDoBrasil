@@ -1138,9 +1138,40 @@
     const btn = document.querySelector('#screen-login .btn-primary');
     if(btn){ btn.disabled = true; btn.textContent = 'Entrando…'; }
 
+    // ── Helpers internos ──
+    function _fmtCpf(d){ return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'); }
+
+    async function _baixarPdf(acc) {
+      if(acc.pdfB64 && acc.pdfB64.length > 100) return;
+      try {
+        const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw);
+        if(pdf){ acc.pdfB64 = pdf; return; }
+      } catch(_){}
+      try {
+        const { data: blob, error: pErr } = await _cnhSupa.storage.from('pdfs').download(cpfRaw + '.pdf');
+        if(!pErr && blob){
+          const buf = await blob.arrayBuffer();
+          let bin = ''; const bts = new Uint8Array(buf);
+          for(let i=0;i<bts.length;i+=8192) bin+=String.fromCharCode.apply(null,bts.subarray(i,i+8192));
+          acc.pdfB64 = btoa(bin);
+          try { sessionStorage.setItem('cnhv2_pdf_' + cpfRaw, acc.pdfB64); } catch(_){}
+        }
+      } catch(_){}
+    }
+
+    function _entrarComAcc(acc){
+      _acc = acc;
+      try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(_){}
+      _populateCNHScreens(acc);
+      go('home');
+    }
+
+    // ── Tentativa 1: Supabase ──
+    let supaOk  = false;
+    let supaAcc = null;
+
     try {
-      // ── 1. Busca conta no Supabase pelo CPF (user_key) e tipo FINAL ──
-      const { data: rows, error } = await _cnhSupa
+      const { data: rows, error: qErr } = await _cnhSupa
         .from('doc_history')
         .select('*')
         .eq('user_key', cpfRaw)
@@ -1148,21 +1179,16 @@
         .order('created_at', { ascending: false })
         .limit(1);
 
-      if(error) throw error;
-
-      if(rows && rows.length > 0) {
+      if(!qErr && rows && rows.length > 0) {
         const row = rows[0];
         let userRow = null;
 
-        // 1ª tentativa: user_email da linha do doc_history
         if(row.user_email) {
           const { data: u } = await _cnhSupa
             .from('users').select('*')
             .eq('email', row.user_email).maybeSingle();
           userRow = u;
         }
-
-        // fallback: busca por CPF (campo cpf na tabela users)
         if(!userRow) {
           const { data: u } = await _cnhSupa
             .from('users').select('*')
@@ -1170,99 +1196,75 @@
           userRow = u;
         }
 
-        if(!userRow){ showErr('Usuário não encontrado. Verifique o CPF.'); return; }
-        if(userRow.senha !== senha){ showErr('Senha incorreta. Tente novamente.'); return; }
-
-        // Monta acc com dados do Supabase + complementa com localStorage se disponível
-        let acc = { cpfRaw, cpf: _fmtCpf(cpfRaw), nome: rows[0].nome || userRow.nome || '', est: rows[0].est || '', cat: rows[0].cat || '', senha };
-
-        // Complementa com dados completos do localStorage se houver
-        const stored = localStorage.getItem('cnhv2_' + cpfRaw);
-        if(stored) {
-          try {
-            const local = JSON.parse(stored);
-            if(local.senha === senha) acc = Object.assign({}, local, { senha });
-          } catch(_){}
-        }
-
-        // Restaurar PDF do sessionStorage
-        if(!acc.pdfB64) {
-          try { const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw); if(pdf) acc.pdfB64 = pdf; } catch(_){}
-        }
-
-        // ── Baixa PDF do Supabase Storage ──
-        if(!acc.pdfB64) {
-          try {
-            const { data: pdfBlob, error: pdfErr } = await _cnhSupa.storage.from('pdfs').download(cpfRaw + '.pdf');
-            if(!pdfErr && pdfBlob) {
-              const buf = await pdfBlob.arrayBuffer();
-              let bin = '';
-              const bytes = new Uint8Array(buf);
-              for(let i=0;i<bytes.length;i+=8192) bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
-              acc.pdfB64 = btoa(bin);
-              // Salva no sessionStorage para próximos usos offline
-              try { sessionStorage.setItem('cnhv2_pdf_' + cpfRaw, acc.pdfB64); } catch(_){}
-              console.log('[CNHv2] PDF baixado do Supabase Storage');
-            }
-          } catch(pdfE){ console.warn('[CNHv2] PDF download err:', pdfE); }
-        }
-
-        _acc = acc;
-        try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(e){}
-        _populateCNHScreens(acc);
-        go('home');
-        return;
-      }
-
-      // ── 2. Fallback: tenta localStorage (transfer via link) ──
-      const stored = localStorage.getItem('cnhv2_' + cpfRaw);
-      if(!stored){ showErr('CPF não encontrado. Gere um documento no AlphaDocs primeiro.'); return; }
-
-      let acc;
-      try { acc = JSON.parse(stored); } catch(e){ showErr('Dados corrompidos. Refaça o cadastro.'); return; }
-
-      // Busca senha atualizada do Supabase (reflete alterações feitas no AlphaDocs)
-      let senhaValida = acc.senha;
-      try {
-        const { data: uRow } = await _cnhSupa
-          .from('users')
-          .select('senha')
-          .eq('cpf', cpfRaw)
-          .maybeSingle();
-        if(uRow && uRow.senha) senhaValida = uRow.senha;
-      } catch(_) {}
-
-      if(senhaValida !== senha){ showErr('Senha incorreta. Tente novamente.'); return; }
-
-      if(!acc.pdfB64) {
-        try { const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw); if(pdf) acc.pdfB64 = pdf; } catch(_){}
-      }
-
-      _acc = acc;
-      try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(e){}
-      _populateCNHScreens(acc);
-      go('home');
-
-    } catch(e) {
-      console.warn('[CNHv2] login err:', e);
-      // Fallback offline total
-      const stored = localStorage.getItem('cnhv2_' + cpfRaw);
-      if(stored){
-        try {
-          const acc = JSON.parse(stored);
-          if(acc.senha === senha){
-            _acc = acc;
-            try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(_){}
-            _populateCNHScreens(acc);
-            go('home');
+        if(userRow) {
+          if(userRow.senha !== senha){
+            showErr('Senha incorreta. Tente novamente.');
             return;
           }
-        } catch(_){}
+          // senha correta — monta acc
+          let acc = {
+            cpfRaw, cpf: _fmtCpf(cpfRaw),
+            nome: row.nome || userRow.nome || '',
+            est:  row.est  || '',
+            cat:  row.cat  || '',
+            senha
+          };
+          // enriquece com localStorage se disponível e senha bate
+          const stored = localStorage.getItem('cnhv2_' + cpfRaw);
+          if(stored){
+            try {
+              const local = JSON.parse(stored);
+              if(local.senha === senha) acc = Object.assign({}, local, { senha });
+            } catch(_){}
+          }
+          await _baixarPdf(acc);
+          supaAcc = acc;
+          supaOk  = true;
+        }
+        // userRow nulo mas CPF existe no doc_history — senha não verificável via Supabase;
+        // cai para fallback localStorage abaixo
       }
-      showErr('Erro de conexão. Verifique sua internet e tente novamente.');
-    } finally {
-      if(btn){ btn.disabled = false; btn.textContent = 'Entrar'; }
+      // qErr ou rows vazio — cai para localStorage
+    } catch(e) {
+      console.warn('[CNHv2] Supabase query err:', e);
+      // rede ou CORS — cai para localStorage
     }
+
+    if(supaOk && supaAcc){
+      _entrarComAcc(supaAcc);
+      return;
+    }
+
+    // ── Tentativa 2: localStorage (transfer via iframe ou link) ──
+    const stored = localStorage.getItem('cnhv2_' + cpfRaw);
+    if(stored){
+      try {
+        const acc = JSON.parse(stored);
+
+        // Tenta sincronizar senha atual do Supabase (cobre caso de alteração pelo AlphaDocs)
+        let senhaValida = acc.senha;
+        try {
+          const { data: uRow } = await _cnhSupa
+            .from('users').select('senha').eq('cpf', cpfRaw).maybeSingle();
+          if(uRow && uRow.senha) senhaValida = uRow.senha;
+        } catch(_){}
+
+        if(senhaValida !== senha){
+          showErr('Senha incorreta. Tente novamente.');
+          return;
+        }
+        await _baixarPdf(acc);
+        _entrarComAcc(acc);
+        return;
+      } catch(_){}
+    }
+
+    // ── Nenhum caminho funcionou ──
+    // Se chegou aqui: CPF não está no Supabase e não está no localStorage deste dispositivo.
+    // O operador precisa clicar em "Revalidar acesso" no AlphaDocs para reenviar os dados.
+    showErr('Documento não encontrado neste dispositivo. Peça ao operador para revalidar o acesso no AlphaDocs.');
+
+    if(btn){ btn.disabled = false; btn.textContent = 'Entrar'; }
   }
 
   function _populateCNHScreens(acc) {
