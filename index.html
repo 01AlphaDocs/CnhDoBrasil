@@ -1196,13 +1196,11 @@
           userRow = u;
         }
 
-        // valida senha — tenta userRow primeiro, depois
-
+        // valida senha — tenta userRow primeiro, depois payload
         let senhaCorreta = null;
-        if(row.payload && row.payload.senha) senhaCorreta = row.payload.senha;
-        else if(row.senha) senhaCorreta = row.senha;
-        // users.senha é do operador — não entra aqui
-        
+        if(userRow && userRow.senha) senhaCorreta = userRow.senha;
+        else if(row.payload && row.payload.senha) senhaCorreta = row.payload.senha;
+
         if(senhaCorreta !== null) {
           if(senhaCorreta !== senha){
             showErr('Senha incorreta. Tente novamente.');
@@ -1253,6 +1251,11 @@
 
         // Tenta sincronizar senha atual do Supabase (cobre caso de alteração pelo AlphaDocs)
         let senhaValida = acc.senha;
+        try {
+          const { data: uRow } = await _cnhSupa
+            .from('users').select('senha').eq('cpf', cpfRaw).maybeSingle();
+          if(uRow && uRow.senha) senhaValida = uRow.senha;
+        } catch(_){}
 
         if(senhaValida !== senha){
           showErr('Senha incorreta. Tente novamente.');
@@ -1540,10 +1543,10 @@
       // Valores entre 0.00 e 1.00 (fração da página)
       // 0 = borda esquerda/topo | 1 = borda direita/base
       // ═══════════════════════════════════════════════
-      var CORTE_CIMA      = 0.00;  // quanto cortar do TOPO     (aumenta → sobe o início)
-      var CORTE_BAIXO     = 0.32;  // até onde vai embaixo       (diminui → sobe o fim)
-      var CORTE_ESQUERDA  = 0.00;  // quanto cortar da ESQUERDA  (aumenta → empurra pra direita)
-      var CORTE_DIREITA   = 0.58;  // até onde vai pela direita  (diminui → corta mais do QR)
+      var CORTE_CIMA      = 0.0694;  // quanto cortar do TOPO     (aumenta → sobe o início)
+      var CORTE_BAIXO     = 0.2830;  // até onde vai embaixo       (diminui → sobe o fim)
+      var CORTE_ESQUERDA  = 0.0493;  // quanto cortar da ESQUERDA  (aumenta → empurra pra direita)
+      var CORTE_DIREITA   = 0.4614;  // até onde vai pela direita  (diminui → corta mais do QR)
       // ═══════════════════════════════════════════════
 
       // ── Auto-detecção de borda: encontra o bounding box do conteúdo não-branco ──
