@@ -1578,9 +1578,9 @@
       const ZONE_REST = [
         // slide2: x:29.2,y:239.9,w:243.6,h:181.2
         // slide2: x:29.2,y:239.9,w:243.6,h:181.2 → zona mais baixa da página
-        { wrapId: 'pdfWrap0b', sxFrac: 0.0493, syFrac: 0.2878, swFrac: 0.4121, shFrac: 0.2173 },
+        { wrapId: 'pdfWrap0b', sxFrac: 0.0493, syFrac: 0.2748, swFrac: 0.4121, shFrac: 0.2173 },
         // slide3: x:28.1,y:425.1,w:245.7,h:182.9 → zona mais alta da página
-        { wrapId: 'pdfWrap0c', sxFrac: 0.0493, syFrac: 0.5098, swFrac: 0.4121, shFrac: 0.2152 },
+        { wrapId: 'pdfWrap0c', sxFrac: 0.0493, syFrac: 0.4968, swFrac: 0.4121, shFrac: 0.2152 },
       ];
       ZONE_REST.forEach(({ wrapId, sxFrac, syFrac, swFrac, shFrac }) => {
         const wrap = document.getElementById(wrapId);
@@ -1599,21 +1599,28 @@
         } catch(e) { wrap.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte</div>'; }
       });
 
-      // ── Slide 4: recorte do QR Code do PDF (coords do Apagar001: x:321,y:82.1,w:216.1,h:217 em pts A4) ──
+      // ── Slide 4: QR Code — renderiza página 3 (ou última) do PDF ──
       const wrap0d = document.getElementById('pdfWrap0d');
       if (wrap0d) {
         try {
-          const srcW = srcCanvas.width, srcH = srcCanvas.height;
+          const qrPage = await pdf.getPage(Math.min(3, pdf.numPages));
+          const qrVp   = qrPage.getViewport({scale: 2.4});
+          const qrSrc  = document.createElement('canvas');
+          qrSrc.width  = qrVp.width;
+          qrSrc.height = qrVp.height;
+          await qrPage.render({canvasContext: qrSrc.getContext('2d'), viewport: qrVp}).promise;
+
+          const qrSrcW = qrSrc.width, qrSrcH = qrSrc.height;
           const qrSxFrac = 0.5392, qrSyFrac = 0.6447, qrSwFrac = 0.3630, qrShFrac = 0.2578;
-          const qsx = Math.round(srcW * qrSxFrac);
-          const qsy = Math.round(srcH * qrSyFrac);
-          const qsw = Math.round(srcW * qrSwFrac);
-          const qsh = Math.round(srcH * qrShFrac);
+          const qsx = Math.round(qrSrcW * qrSxFrac);
+          const qsy = Math.round(qrSrcH * qrSyFrac);
+          const qsw = Math.round(qrSrcW * qrSwFrac);
+          const qsh = Math.round(qrSrcH * qrShFrac);
           const dstQr = document.createElement('canvas');
           dstQr.width = qsw; dstQr.height = qsh;
           dstQr.style.width = '220px'; dstQr.style.height = '220px'; dstQr.style.display = 'block';
           dstQr.id = 'pdfQrCanvas';
-          dstQr.getContext('2d').drawImage(srcCanvas, qsx, qsy, qsw, qsh, 0, 0, qsw, qsh);
+          dstQr.getContext('2d').drawImage(qrSrc, qsx, qsy, qsw, qsh, 0, 0, qsw, qsh);
           wrap0d.innerHTML = ''; wrap0d.appendChild(dstQr);
           wrap0d.style.display = 'block';
           // Ocultar QR SVG/IMG genérico
