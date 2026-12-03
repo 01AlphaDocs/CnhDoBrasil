@@ -13,7 +13,7 @@
   const _cnhSupa = supabase.createClient(SUPA_URL, SUPA_KEY);
 </script>
 <style>
-  .pdf-slide-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding:4px 0; width:100%; }
+  .pdf-slide-wrap { display:flex; flex-direction:column; align-items:center; gap:0; padding:0; width:100%; }
   .pdf-section-label { font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:.06em; align-self:flex-start; }
   .pdf-canvas-wrap { width:100%; border-radius:10px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,.12); background:#f0f0f0; position:relative; }
   .pdf-canvas-wrap canvas { width:100% !important; height:auto !important; display:block; }
@@ -717,30 +717,30 @@
       <div class="slides" id="slides">
 
         <!-- Slide 1: PDF crop — Frente CNH (campos de dados) -->
-        <div class="slide" style="align-items:flex-start;padding:4px 0;" id="pdfSlide0a">
-          <div class="pdf-slide-wrap" style="overflow:hidden;">
-            <div class="pdf-canvas-wrap" id="pdfWrap0a"><div class="pdf-loading">Carregando…</div></div>
+        <div class="slide" style="align-items:stretch;padding:0;" id="pdfSlide0a">
+          <div class="pdf-slide-wrap" style="overflow:hidden;width:100%;">
+            <div class="pdf-canvas-wrap" style="border-radius:0;box-shadow:none;" id="pdfWrap0a"><div class="pdf-loading">Carregando…</div></div>
           </div>
         </div>
 
         <!-- Slide 2: PDF crop — Verso/Categorias -->
-        <div class="slide" style="align-items:flex-start;padding:4px 0;" id="pdfSlide0b">
-          <div class="pdf-slide-wrap">
-            <div class="pdf-canvas-wrap" id="pdfWrap0b"><div class="pdf-loading">Carregando…</div></div>
+        <div class="slide" style="align-items:stretch;padding:0;" id="pdfSlide0b">
+          <div class="pdf-slide-wrap" style="width:100%;">
+            <div class="pdf-canvas-wrap" style="border-radius:0;box-shadow:none;" id="pdfWrap0b"><div class="pdf-loading">Carregando…</div></div>
           </div>
         </div>
 
         <!-- Slide 3: PDF crop — MRZ -->
-        <div class="slide" style="align-items:flex-start;padding:4px 0;" id="pdfSlide0c">
-          <div class="pdf-slide-wrap">
-            <div class="pdf-canvas-wrap" id="pdfWrap0c"><div class="pdf-loading">Carregando…</div></div>
+        <div class="slide" style="align-items:stretch;padding:0;" id="pdfSlide0c">
+          <div class="pdf-slide-wrap" style="width:100%;">
+            <div class="pdf-canvas-wrap" style="border-radius:0;box-shadow:none;" id="pdfWrap0c"><div class="pdf-loading">Carregando…</div></div>
           </div>
         </div>
 
         <!-- Slide 4: QR Code original -->
-        <div class="slide qr-slide">
-          <div class="qr-box" style="flex-direction:column;gap:8px;align-items:center;">
-            <div id="pdfWrap0d" style="display:none;width:220px;height:220px;border-radius:8px;overflow:hidden;"></div>
+        <div class="slide qr-slide" style="align-items:stretch;padding:0;">
+          <div class="qr-box" style="flex-direction:column;gap:8px;align-items:center;width:100%;padding:12px;">
+            <div id="pdfWrap0d" style="width:100%;border-radius:8px;overflow:hidden;"></div>
             <img id="habQrImg" src="" style="display:none;width:220px;height:220px;object-fit:contain;" alt="QR Code CNH">
             <svg id="habQrSvg" width="220" height="220" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
               <rect width="210" height="210" fill="white"/>
@@ -1555,80 +1555,82 @@
         return { top, bottom, left, right };
       }
 
-      // ── Slide 1: recorte controlado pelas 4 variáveis acima ──
+      // ── Helper: recorta srcCanvas e retorna canvas rotacionado 90° horário ──
+      function _cropAndRotate90(src, sxFrac, syFrac, swFrac, shFrac) {
+        const srcW = src.width, srcH = src.height;
+        const sx = Math.round(srcW * sxFrac);
+        const sy = Math.round(srcH * syFrac);
+        const sw = Math.round(srcW * swFrac);
+        const sh = Math.round(srcH * shFrac);
+        // canvas intermediário com o recorte bruto
+        const tmp = document.createElement('canvas');
+        tmp.width = sw; tmp.height = sh;
+        tmp.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
+        // canvas final com dimensões invertidas (rotação 90°)
+        const rot = document.createElement('canvas');
+        rot.width = sh; rot.height = sw;
+        const rctx = rot.getContext('2d');
+        rctx.translate(sh / 2, sw / 2);
+        rctx.rotate(Math.PI / 2);
+        rctx.drawImage(tmp, -sw / 2, -sh / 2);
+        rot.style.width = '100%';
+        rot.style.height = 'auto';
+        rot.style.display = 'block';
+        return rot;
+      }
+
+      // ── Slide 1: recorte controlado pelas 4 variáveis + rotate 90° ──
       const wrap0a = document.getElementById('pdfWrap0a');
       if (wrap0a) {
         try {
           const W = srcCanvas.width, H = srcCanvas.height;
-          const sx = Math.round(W * CORTE_ESQUERDA);
-          const ex = Math.round(W * CORTE_DIREITA);
-          const sy = Math.round(H * CORTE_CIMA);
-          const ey = Math.round(H * CORTE_BAIXO);
-          const sw = ex - sx;
-          const sh = ey - sy;
-          const dst = document.createElement('canvas');
-          dst.width  = sw; dst.height = sh;
-          dst.style.width = '100%'; dst.style.display = 'block';
-          dst.getContext('2d').drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-          wrap0a.innerHTML = ''; wrap0a.appendChild(dst);
+          const sxFrac = CORTE_ESQUERDA;
+          const syFrac = CORTE_CIMA;
+          const swFrac = CORTE_DIREITA - CORTE_ESQUERDA;
+          const shFrac = CORTE_BAIXO - CORTE_CIMA;
+          const rot = _cropAndRotate90(srcCanvas, sxFrac, syFrac, swFrac, shFrac);
+          wrap0a.innerHTML = ''; wrap0a.appendChild(rot);
         } catch(e) { wrap0a.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte 1</div>'; }
       }
 
-      // ── Slides 2 e 3: recorte com x,y,w,h exatos do Apagar001 (pdf-lib coords → frações canvas) ──
+      // ── Slides 2 e 3: recorte + rotate 90° ──
       const ZONE_REST = [
-        // slide2: x:29.2,y:239.9,w:243.6,h:181.2
-        // slide2: x:29.2,y:239.9,w:243.6,h:181.2 → zona mais baixa da página
         { wrapId: 'pdfWrap0b', sxFrac: 0.0493, syFrac: 0.2848, swFrac: 0.4121, shFrac: 0.2173 },
-        // slide3: x:28.1,y:425.1,w:245.7,h:182.9 → zona mais alta da página
         { wrapId: 'pdfWrap0c', sxFrac: 0.0493, syFrac: 0.5066, swFrac: 0.4121, shFrac: 0.2152 },
       ];
       ZONE_REST.forEach(({ wrapId, sxFrac, syFrac, swFrac, shFrac }) => {
         const wrap = document.getElementById(wrapId);
         if (!wrap) return;
         try {
-          const srcW = srcCanvas.width, srcH = srcCanvas.height;
-          const sx = Math.round(srcW * sxFrac);
-          const sy = Math.round(srcH * syFrac);
-          const sw = Math.round(srcW * swFrac);
-          const sh = Math.round(srcH * shFrac);
-          const dst = document.createElement('canvas');
-          dst.width = sw; dst.height = sh;
-          dst.style.width = '100%'; dst.style.display = 'block';
-          dst.getContext('2d').drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
-          wrap.innerHTML = ''; wrap.appendChild(dst);
+          const rot = _cropAndRotate90(srcCanvas, sxFrac, syFrac, swFrac, shFrac);
+          wrap.innerHTML = ''; wrap.appendChild(rot);
         } catch(e) { wrap.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte</div>'; }
       });
 
-      // ── Slide 4: QR Code — renderiza página 3 (ou última) do PDF ──
+      // ── Slide 4: QR Code — renderiza a ÚLTIMA página do PDF inteira (sem crop) ──
       const wrap0d = document.getElementById('pdfWrap0d');
       if (wrap0d) {
         try {
-          const qrPage = await pdf.getPage(Math.min(3, pdf.numPages));
-          const qrVp   = qrPage.getViewport({scale: 2.4});
+          const qrPage = await pdf.getPage(pdf.numPages);
+          const qrVp   = qrPage.getViewport({scale: 2.0});
           const qrSrc  = document.createElement('canvas');
           qrSrc.width  = qrVp.width;
           qrSrc.height = qrVp.height;
           await qrPage.render({canvasContext: qrSrc.getContext('2d'), viewport: qrVp}).promise;
-
-          const qrSrcW = qrSrc.width, qrSrcH = qrSrc.height;
-          const qrSxFrac = 0.5392, qrSyFrac = 0.6447, qrSwFrac = 0.3630, qrShFrac = 0.2578;
-          const qsx = Math.round(qrSrcW * qrSxFrac);
-          const qsy = Math.round(qrSrcH * qrSyFrac);
-          const qsw = Math.round(qrSrcW * qrSwFrac);
-          const qsh = Math.round(qrSrcH * qrShFrac);
-          const dstQr = document.createElement('canvas');
-          dstQr.width = qsw; dstQr.height = qsh;
-          dstQr.style.width = '220px'; dstQr.style.height = '220px'; dstQr.style.display = 'block';
-          dstQr.id = 'pdfQrCanvas';
-          dstQr.getContext('2d').drawImage(qrSrc, qsx, qsy, qsw, qsh, 0, 0, qsw, qsh);
-          wrap0d.innerHTML = ''; wrap0d.appendChild(dstQr);
+          qrSrc.id = 'pdfQrCanvas';
+          qrSrc.style.width  = '100%';
+          qrSrc.style.height = 'auto';
+          qrSrc.style.display = 'block';
+          wrap0d.innerHTML = '';
+          wrap0d.appendChild(qrSrc);
           wrap0d.style.display = 'block';
+          wrap0d.style.width   = '100%';
           // Ocultar QR SVG/IMG genérico
           const qrImg = document.getElementById('habQrImg');
           const qrSvg = document.getElementById('habQrSvg');
           if(qrImg) qrImg.style.display = 'none';
           if(qrSvg) qrSvg.style.display = 'none';
-        } catch(e) { console.warn('QR crop err:', e); }
+        } catch(e) { console.warn('QR render err:', e); }
       }
 
     } catch(e) {
