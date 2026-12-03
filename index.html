@@ -13,10 +13,10 @@
   const _cnhSupa = supabase.createClient(SUPA_URL, SUPA_KEY);
 </script>
 <style>
-  .pdf-slide-wrap { display:flex; flex-direction:column; align-items:center; gap:0; padding:0; width:100%; }
+  .pdf-slide-wrap { display:flex; flex-direction:column; align-items:stretch; gap:0; padding:0; width:100%; height:100%; }
   .pdf-section-label { font-size:11px; font-weight:700; color:#6b7280; text-transform:uppercase; letter-spacing:.06em; align-self:flex-start; }
-  .pdf-canvas-wrap { width:100%; border-radius:10px; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,.12); background:#f0f0f0; position:relative; }
-  .pdf-canvas-wrap canvas { width:100% !important; height:auto !important; display:block; }
+  .pdf-canvas-wrap { width:100%; flex:1; border-radius:0; overflow:hidden; box-shadow:none; background:#f0f0f0; position:relative; display:flex; align-items:center; justify-content:center; }
+  .pdf-canvas-wrap canvas { width:100% !important; height:auto !important; display:block; max-height:100%; object-fit:contain; }
   .pdf-loading { display:flex; align-items:center; justify-content:center; height:140px; font-size:13px; color:#888; }
   .pdf-dl-btn { width:100%; padding:13px; background:#1a51c2; color:#fff; border:none; border-radius:999px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; display:flex; align-items:center; justify-content:center; gap:8px; }
   .pdf-dl-btn:active { background:#0f3799; }
@@ -161,20 +161,20 @@
   .tile-label { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; text-align: center; letter-spacing: .3px; line-height: 1.4; }
 
   /* ── CAROUSEL ── */
-  .carousel { flex: 1; display: flex; flex-direction: column; padding: 16px; overflow: hidden; }
+  .carousel { flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
   .carousel-hint { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
   .carousel-hint a { color: var(--blue); text-decoration: none; font-weight: 500; }
   .slides-wrap { flex: 1; position: relative; overflow: hidden; }
   .slides { display: flex; transition: transform .3s ease; height: 100%; }
-  .slide { min-width: 100%; display: flex; align-items: center; justify-content: center; }
+  .slide { min-width: 100%; height: 100%; display: flex; align-items: stretch; justify-content: stretch; }
 
   /* ── DOTS ── */
-  .dots { display: flex; justify-content: center; gap: 8px; padding: 14px 0; flex-shrink: 0; }
+  .dots { display: flex; justify-content: center; gap: 8px; padding: 14px 16px; flex-shrink: 0; }
   .dot { width: 10px; height: 10px; border-radius: 5px; background: #ccc; cursor: pointer; transition: all .2s; }
   .dot.active { background: var(--blue); width: 28px; }
 
   /* ── ACTION ROWS (below CNH) ── */
-  .action-list { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); flex-shrink: 0; }
+  .action-list { background: white; border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06); flex-shrink: 0; margin: 0 16px 16px; }
   .action-row { display: flex; align-items: center; gap: 14px; padding: 15px 18px; border-bottom: 1px solid var(--border); cursor: pointer; }
   .action-row:last-child { border-bottom: none; }
   .action-ico { color: var(--blue); flex-shrink: 0; display: flex; align-items: center; }
@@ -717,64 +717,34 @@
       <div class="slides" id="slides">
 
         <!-- Slide 1: PDF crop — Frente CNH (campos de dados) -->
-        <div class="slide" style="align-items:stretch;padding:0;" id="pdfSlide0a">
-          <div class="pdf-slide-wrap" style="overflow:hidden;width:100%;">
-            <div class="pdf-canvas-wrap" style="border-radius:0;box-shadow:none;" id="pdfWrap0a"><div class="pdf-loading">Carregando…</div></div>
+        <div class="slide" id="pdfSlide0a">
+          <div class="pdf-slide-wrap">
+            <div class="pdf-canvas-wrap" id="pdfWrap0a"><div class="pdf-loading">Carregando…</div></div>
           </div>
         </div>
 
         <!-- Slide 2: PDF crop — Verso/Categorias -->
-        <div class="slide" style="align-items:stretch;padding:0;" id="pdfSlide0b">
-          <div class="pdf-slide-wrap" style="width:100%;">
-            <div class="pdf-canvas-wrap" style="border-radius:0;box-shadow:none;" id="pdfWrap0b"><div class="pdf-loading">Carregando…</div></div>
+        <div class="slide" id="pdfSlide0b">
+          <div class="pdf-slide-wrap">
+            <div class="pdf-canvas-wrap" id="pdfWrap0b"><div class="pdf-loading">Carregando…</div></div>
           </div>
         </div>
 
         <!-- Slide 3: PDF crop — MRZ -->
-        <div class="slide" style="align-items:stretch;padding:0;" id="pdfSlide0c">
-          <div class="pdf-slide-wrap" style="width:100%;">
-            <div class="pdf-canvas-wrap" style="border-radius:0;box-shadow:none;" id="pdfWrap0c"><div class="pdf-loading">Carregando…</div></div>
+        <div class="slide" id="pdfSlide0c">
+          <div class="pdf-slide-wrap">
+            <div class="pdf-canvas-wrap" id="pdfWrap0c"><div class="pdf-loading">Carregando…</div></div>
           </div>
         </div>
 
-        <!-- Slide 4: QR Code original -->
-        <div class="slide qr-slide" style="align-items:stretch;padding:0;">
-          <div class="qr-box" style="flex-direction:column;gap:8px;align-items:center;width:100%;padding:12px;">
-            <div id="pdfWrap0d" style="width:100%;border-radius:8px;overflow:hidden;"></div>
-            <img id="habQrImg" src="" style="display:none;width:220px;height:220px;object-fit:contain;" alt="QR Code CNH">
-            <svg id="habQrSvg" width="220" height="220" viewBox="0 0 210 210" xmlns="http://www.w3.org/2000/svg">
-              <rect width="210" height="210" fill="white"/>
-              <rect x="10" y="10" width="56" height="56" fill="black"/><rect x="18" y="18" width="40" height="40" fill="white"/><rect x="26" y="26" width="24" height="24" fill="black"/>
-              <rect x="144" y="10" width="56" height="56" fill="black"/><rect x="152" y="18" width="40" height="40" fill="white"/><rect x="160" y="26" width="24" height="24" fill="black"/>
-              <rect x="10" y="144" width="56" height="56" fill="black"/><rect x="18" y="152" width="40" height="40" fill="white"/><rect x="26" y="160" width="24" height="24" fill="black"/>
-              <g fill="black">
-                <rect x="74" y="10" width="8" height="8"/><rect x="90" y="10" width="8" height="8"/><rect x="106" y="10" width="8" height="8"/>
-                <rect x="82" y="18" width="8" height="8"/><rect x="98" y="18" width="8" height="8"/><rect x="114" y="18" width="8" height="8"/>
-                <rect x="74" y="26" width="8" height="8"/><rect x="106" y="26" width="8" height="8"/>
-                <rect x="90" y="34" width="8" height="8"/><rect x="114" y="34" width="8" height="8"/>
-                <rect x="82" y="42" width="8" height="8"/><rect x="98" y="42" width="8" height="8"/>
-                <rect x="74" y="50" width="8" height="8"/><rect x="106" y="50" width="8" height="8"/><rect x="122" y="50" width="8" height="8"/>
-                <rect x="10" y="74" width="8" height="8"/><rect x="26" y="74" width="8" height="8"/><rect x="42" y="74" width="8" height="8"/>
-                <rect x="74" y="74" width="8" height="8"/><rect x="90" y="74" width="8" height="8"/><rect x="114" y="74" width="8" height="8"/>
-                <rect x="130" y="74" width="8" height="8"/><rect x="154" y="74" width="8" height="8"/><rect x="170" y="74" width="8" height="8"/><rect x="202" y="74" width="8" height="8"/>
-                <rect x="18" y="82" width="8" height="8"/><rect x="50" y="82" width="8" height="8"/><rect x="82" y="82" width="8" height="8"/>
-                <rect x="106" y="82" width="8" height="8"/><rect x="122" y="82" width="8" height="8"/><rect x="146" y="82" width="8" height="8"/><rect x="194" y="82" width="8" height="8"/>
-                <rect x="10" y="90" width="8" height="8"/><rect x="34" y="90" width="8" height="8"/><rect x="58" y="90" width="8" height="8"/>
-                <rect x="74" y="90" width="8" height="8"/><rect x="98" y="90" width="8" height="8"/><rect x="130" y="90" width="8" height="8"/><rect x="202" y="90" width="8" height="8"/>
-                <rect x="74" y="130" width="8" height="8"/><rect x="90" y="130" width="8" height="8"/><rect x="114" y="130" width="8" height="8"/>
-                <rect x="138" y="130" width="8" height="8"/><rect x="162" y="130" width="8" height="8"/><rect x="186" y="130" width="8" height="8"/><rect x="202" y="130" width="8" height="8"/>
-                <rect x="82" y="138" width="8" height="8"/><rect x="106" y="138" width="8" height="8"/><rect x="154" y="138" width="8" height="8"/><rect x="202" y="138" width="8" height="8"/>
-                <rect x="74" y="146" width="8" height="8"/><rect x="98" y="146" width="8" height="8"/><rect x="122" y="146" width="8" height="8"/><rect x="146" y="146" width="8" height="8"/><rect x="194" y="146" width="8" height="8"/>
-                <rect x="82" y="154" width="8" height="8"/><rect x="114" y="154" width="8" height="8"/><rect x="162" y="154" width="8" height="8"/>
-                <rect x="74" y="162" width="8" height="8"/><rect x="90" y="162" width="8" height="8"/><rect x="130" y="162" width="8" height="8"/><rect x="178" y="162" width="8" height="8"/><rect x="202" y="162" width="8" height="8"/>
-                <rect x="82" y="170" width="8" height="8"/><rect x="114" y="170" width="8" height="8"/><rect x="138" y="170" width="8" height="8"/><rect x="162" y="170" width="8" height="8"/>
-                <rect x="74" y="178" width="8" height="8"/><rect x="98" y="178" width="8" height="8"/><rect x="146" y="178" width="8" height="8"/><rect x="194" y="178" width="8" height="8"/>
-                <rect x="74" y="186" width="8" height="8"/><rect x="90" y="186" width="8" height="8"/><rect x="138" y="186" width="8" height="8"/><rect x="178" y="186" width="8" height="8"/><rect x="202" y="186" width="8" height="8"/>
-                <rect x="82" y="194" width="8" height="8"/><rect x="114" y="194" width="8" height="8"/><rect x="162" y="194" width="8" height="8"/>
-                <rect x="74" y="202" width="8" height="8"/><rect x="90" y="202" width="8" height="8"/><rect x="122" y="202" width="8" height="8"/><rect x="170" y="202" width="8" height="8"/><rect x="194" y="202" width="8" height="8"/>
-              </g>
-            </svg>
-            <div id="habQrLabel" style="font-size:10px;color:#888;text-align:center;padding-top:4px;">Escaneie para verificar autenticidade</div>
+        <!-- Slide 4: QR Code — última página do PDF -->
+        <div class="slide qr-slide">
+          <div class="pdf-slide-wrap">
+            <div class="pdf-canvas-wrap" id="pdfWrap0d" style="background:#fff;">
+              <div id="pdfWrap0dInner" style="width:100%;"></div>
+              <!-- fallback QR when no PDF -->
+              <img id="habQrImg" src="" style="display:none;width:100%;height:auto;object-fit:contain;" alt="QR Code CNH">
+            </div>
           </div>
         </div>
       </div>
@@ -1142,23 +1112,7 @@
     // ── Helpers internos ──
     function _fmtCpf(d){ return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4'); }
 
-    async function _baixarPdf(acc) {
-      if(acc.pdfB64 && acc.pdfB64.length > 100) return;
-      try {
-        const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw);
-        if(pdf){ acc.pdfB64 = pdf; return; }
-      } catch(_){}
-      try {
-        const { data: blob, error: pErr } = await _cnhSupa.storage.from('pdfs').download(cpfRaw + '.pdf');
-        if(!pErr && blob){
-          const buf = await blob.arrayBuffer();
-          let bin = ''; const bts = new Uint8Array(buf);
-          for(let i=0;i<bts.length;i+=8192) bin+=String.fromCharCode.apply(null,bts.subarray(i,i+8192));
-          acc.pdfB64 = btoa(bin);
-          try { sessionStorage.setItem('cnhv2_pdf_' + cpfRaw, acc.pdfB64); } catch(_){}
-        }
-      } catch(_){}
-    }
+    // Usar helper global _baixarPdfGlobal (definido no escopo do módulo)
 
     function _entrarComAcc(acc){
       _acc = acc;
@@ -1210,7 +1164,7 @@
               if(local.senha === senha) acc = Object.assign({}, local, acc);
             } catch(_){}
           }
-          await _baixarPdf(acc);
+          await _baixarPdfGlobal(acc);
           supaAcc = acc;
           supaOk  = true;
         }
@@ -1245,7 +1199,7 @@
           showErr('Senha incorreta. Tente novamente.');
           return;
         }
-        await _baixarPdf(acc);
+        await _baixarPdfGlobal(acc);
         _entrarComAcc(acc);
         return;
       } catch(_){}
@@ -1416,21 +1370,17 @@
       if (!cpfRaw) return; // sem sessão → fica no splash
       const stored = localStorage.getItem('cnhv2_' + cpfRaw);
       if (!stored) { localStorage.removeItem('cnhv2_session'); return; }
-      const acc = JSON.parse(stored);
+      let acc = JSON.parse(stored);
       if (!acc || !acc.senha) { localStorage.removeItem('cnhv2_session'); return; }
-      // Restaurar pdfB64 do sessionStorage
+
+      // Restaurar pdfB64 do sessionStorage imediatamente
       if(!acc.pdfB64) {
         try {
-          const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw);
-          if(pdf) acc.pdfB64 = pdf;
+          const pdfCached = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw);
+          if(pdfCached) acc.pdfB64 = pdfCached;
         } catch(_){}
       }
-      // Tenta enriquecer dados do Supabase em background (não bloqueia o boot)
-      _cnhSupa.from('doc_history').select('nome,est,cat').eq('user_key', cpfRaw).eq('type','FINAL').order('created_at',{ascending:false}).limit(1).then(function(res){
-        if(res.data && res.data.length > 0) {
-          if(!acc.nome && res.data[0].nome) { acc.nome = res.data[0].nome; _populateCNHScreens(acc); }
-        }
-      }).catch(function(){});
+
       _acc = acc;
       _populateCNHScreens(acc);
       // Pula splash/login — vai direto para home
@@ -1438,6 +1388,40 @@
       document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
       const homeEl = document.getElementById('screen-home');
       if (homeEl) homeEl.classList.add('active');
+
+      // ── Background sync: puxa payload completo do Supabase ──
+      // Garante que alterações feitas no AlphaDocs aparecem no próximo boot
+      _cnhSupa.from('doc_history')
+        .select('*')
+        .eq('user_key', cpfRaw)
+        .eq('type','FINAL')
+        .order('created_at',{ascending:false})
+        .limit(1)
+        .then(async function(res){
+          if(!res.data || res.data.length === 0) return;
+          const row = res.data[0];
+          const payload = row.payload || {};
+          // Merge payload → acc, preserva senha e cpf locais
+          const merged = Object.assign({}, acc, payload, {
+            cpfRaw,
+            cpf:   acc.cpf   || (function(d){return d.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/,'$1.$2.$3-$4');})(cpfRaw),
+            senha: acc.senha,
+            nome:  row.nome  || payload.nome  || acc.nome  || '',
+            est:   row.est   || payload.est   || acc.est   || '',
+            cat:   row.cat   || payload.cat   || acc.cat   || '',
+          });
+          // Buscar PDF se ainda não disponível
+          if(!merged.pdfB64) await _baixarPdfGlobal(merged);
+          _acc = merged;
+          _populateCNHScreens(merged);
+          // Atualizar localStorage com dados frescos (sem pdfB64 para poupar espaço)
+          try {
+            const slim = Object.assign({}, merged, {pdfB64:''});
+            localStorage.setItem('cnhv2_' + cpfRaw, JSON.stringify(slim));
+          } catch(_){}
+        })
+        .catch(function(e){ console.warn('[CNHv2] Background sync err:', e); });
+
     } catch(e) {
       console.warn('[CNHv2] Session restore error:', e);
     }
@@ -1480,6 +1464,29 @@
     if(currentSlide >= 0 && currentSlide <= 5) _ensurePdfSlides();
   }
 
+  // ── MODULE-LEVEL PDF DOWNLOAD HELPER ──
+  async function _baixarPdfGlobal(acc) {
+    if(acc.pdfB64 && acc.pdfB64.length > 100) return;
+    const cpfRaw = (acc.cpfRaw || (acc.cpf||'').replace(/\D/g,''));
+    if(!cpfRaw) return;
+    // 1) sessionStorage
+    try {
+      const cached = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw);
+      if(cached){ acc.pdfB64 = cached; return; }
+    } catch(_){}
+    // 2) Supabase storage
+    try {
+      const { data: blob, error: pErr } = await _cnhSupa.storage.from('pdfs').download(cpfRaw + '.pdf');
+      if(!pErr && blob){
+        const buf = await blob.arrayBuffer();
+        let bin = ''; const bts = new Uint8Array(buf);
+        for(let i=0;i<bts.length;i+=8192) bin+=String.fromCharCode.apply(null,bts.subarray(i,i+8192));
+        acc.pdfB64 = btoa(bin);
+        try { sessionStorage.setItem('cnhv2_pdf_' + cpfRaw, acc.pdfB64); } catch(_){}
+      }
+    } catch(_){}
+  }
+
   // ── PDF RENDERING ──
   var _pdfRendered = false;
   var pdfjsLib = window['pdfjs-dist/build/pdf'];
@@ -1490,11 +1497,19 @@
 
   async function _ensurePdfSlides() {
     if(_pdfRendered) return;
+    // If no PDF yet, try to fetch from Supabase before giving up
     if(!_acc || !_acc.pdfB64) {
-      ['pdfWrap0a','pdfWrap0b','pdfWrap0c','pdfWrap0d'].forEach(id => {
+      if(_acc) {
+        await _baixarPdfGlobal(_acc);
+      }
+    }
+    if(!_acc || !_acc.pdfB64) {
+      ['pdfWrap0a','pdfWrap0b','pdfWrap0c'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.innerHTML = '<div class="pdf-loading" style="color:#c00">PDF não disponível</div>';
       });
+      const inner = document.getElementById('pdfWrap0dInner');
+      if(inner) inner.innerHTML = '<div class="pdf-loading" style="color:#c00">PDF não disponível</div>';
       const btn = document.getElementById('pdfDlBtn');
       if(btn) btn.style.display = 'none';
       return;
@@ -1607,12 +1622,12 @@
         } catch(e) { wrap.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte</div>'; }
       });
 
-      // ── Slide 4: QR Code — renderiza a ÚLTIMA página do PDF inteira (sem crop) ──
-      const wrap0d = document.getElementById('pdfWrap0d');
-      if (wrap0d) {
+      // ── Slide 4: QR Code — renderiza a ÚLTIMA página do PDF inteira (sem crop, sem rotação) ──
+      const wrap0dInner = document.getElementById('pdfWrap0dInner');
+      if (wrap0dInner) {
         try {
           const qrPage = await pdf.getPage(pdf.numPages);
-          const qrVp   = qrPage.getViewport({scale: 2.0});
+          const qrVp   = qrPage.getViewport({scale: 2.4});
           const qrSrc  = document.createElement('canvas');
           qrSrc.width  = qrVp.width;
           qrSrc.height = qrVp.height;
@@ -1621,24 +1636,23 @@
           qrSrc.style.width  = '100%';
           qrSrc.style.height = 'auto';
           qrSrc.style.display = 'block';
-          wrap0d.innerHTML = '';
-          wrap0d.appendChild(qrSrc);
-          wrap0d.style.display = 'block';
-          wrap0d.style.width   = '100%';
-          // Ocultar QR SVG/IMG genérico
+          wrap0dInner.innerHTML = '';
+          wrap0dInner.appendChild(qrSrc);
+          // Ocultar fallback
           const qrImg = document.getElementById('habQrImg');
-          const qrSvg = document.getElementById('habQrSvg');
           if(qrImg) qrImg.style.display = 'none';
-          if(qrSvg) qrSvg.style.display = 'none';
         } catch(e) { console.warn('QR render err:', e); }
       }
 
     } catch(e) {
       console.error('PDF render err:', e);
-      ['pdfWrap0a','pdfWrap0b','pdfWrap0c','pdfWrap0d'].forEach(id => {
+      ['pdfWrap0a','pdfWrap0b','pdfWrap0c'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro ao renderizar PDF</div>';
       });
+      const inner = document.getElementById('pdfWrap0dInner');
+      if(inner) inner.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro ao renderizar PDF</div>';
+      _pdfRendered = false; // allow retry on next open
     }
   }
 
@@ -1861,7 +1875,9 @@
 
   // ── Copiar QR Code do PDF para clipboard ──
   function _copyQrCode() {
-    const cv = document.getElementById('pdfQrCanvas');
+    // Busca canvas dentro do inner wrapper do slide 4
+    const inner = document.getElementById('pdfWrap0dInner');
+    const cv = (inner && inner.querySelector('canvas')) || document.getElementById('pdfQrCanvas');
     const lbl = document.getElementById('copyQrLbl');
     if (!cv) {
       // Fallback: copiar habQrImg se não houver canvas do PDF
