@@ -1491,7 +1491,7 @@
   async function _ensurePdfSlides() {
     if(_pdfRendered) return;
     if(!_acc || !_acc.pdfB64) {
-      ['pdfWrap0a','pdfWrap0b','pdfWrap0c'].forEach(id => {
+      ['pdfWrap0a','pdfWrap0b','pdfWrap0c','pdfWrap0d'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.innerHTML = '<div class="pdf-loading" style="color:#c00">PDF não disponível</div>';
       });
@@ -1577,9 +1577,10 @@
       // ── Slides 2 e 3: recorte com x,y,w,h exatos do Apagar001 (pdf-lib coords → frações canvas) ──
       const ZONE_REST = [
         // slide2: x:29.2,y:239.9,w:243.6,h:181.2
-        { wrapId: 'pdfWrap0b', sxFrac: 0.0490, syFrac: 0.4998, swFrac: 0.4091, shFrac: 0.2152 },
-        // slide3: x:28.1,y:425.1,w:245.7,h:182.9
-        { wrapId: 'pdfWrap0c', sxFrac: 0.0472, syFrac: 0.2778, swFrac: 0.4127, shFrac: 0.2173 },
+        // slide2: x:29.2,y:239.9,w:243.6,h:181.2 → zona mais baixa da página
+        { wrapId: 'pdfWrap0b', sxFrac: 0.0472, syFrac: 0.2778, swFrac: 0.4127, shFrac: 0.2173 },
+        // slide3: x:28.1,y:425.1,w:245.7,h:182.9 → zona mais alta da página
+        { wrapId: 'pdfWrap0c', sxFrac: 0.0490, syFrac: 0.4998, swFrac: 0.4091, shFrac: 0.2152 },
       ];
       ZONE_REST.forEach(({ wrapId, sxFrac, syFrac, swFrac, shFrac }) => {
         const wrap = document.getElementById(wrapId);
@@ -1625,7 +1626,7 @@
 
     } catch(e) {
       console.error('PDF render err:', e);
-      ['pdfWrap0a','pdfWrap0b','pdfWrap0c'].forEach(id => {
+      ['pdfWrap0a','pdfWrap0b','pdfWrap0c','pdfWrap0d'].forEach(id => {
         const el = document.getElementById(id);
         if(el) el.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro ao renderizar PDF</div>';
       });
@@ -1673,7 +1674,7 @@
   go = function(id) {
     _origGo(id);
     if(id === 'hist-list') _loadHistList();
-    if(id === 'habilitacao') setTimeout(_ensurePdfSlides, 60);
+    if(id === 'habilitacao') { _pdfRendered = false; setTimeout(_ensurePdfSlides, 60); }
     if(id === 'hist-detail') { /* loaded by _openHistEntry */ }
   };
 
