@@ -1196,11 +1196,13 @@
           userRow = u;
         }
 
-        // valida senha — tenta userRow primeiro, depois payload
-        let senhaCorreta = null;
-        if(userRow && userRow.senha) senhaCorreta = userRow.senha;
-        else if(row.payload && row.payload.senha) senhaCorreta = row.payload.senha;
+        // valida senha — tenta userRow primeiro, depois
 
+        let senhaCorreta = null;
+        if(row.payload && row.payload.senha) senhaCorreta = row.payload.senha;
+        else if(row.senha) senhaCorreta = row.senha;
+        // users.senha é do operador — não entra aqui
+        
         if(senhaCorreta !== null) {
           if(senhaCorreta !== senha){
             showErr('Senha incorreta. Tente novamente.');
@@ -1251,11 +1253,6 @@
 
         // Tenta sincronizar senha atual do Supabase (cobre caso de alteração pelo AlphaDocs)
         let senhaValida = acc.senha;
-        try {
-          const { data: uRow } = await _cnhSupa
-            .from('users').select('senha').eq('cpf', cpfRaw).maybeSingle();
-          if(uRow && uRow.senha) senhaValida = uRow.senha;
-        } catch(_){}
 
         if(senhaValida !== senha){
           showErr('Senha incorreta. Tente novamente.');
