@@ -1574,22 +1574,26 @@
         } catch(e) { wrap0a.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte 1</div>'; }
       }
 
-      // ── Slides 2 e 3: frações verticais fixas, largura total detectada ──
+      // ── Slides 2 e 3: recorte com x,y,w,h exatos do Apagar001 (pdf-lib coords → frações canvas) ──
       const ZONE_REST = [
-        { wrapId: 'pdfWrap0b', syFrac: 0.4998, shFrac: 0.2152 },
-        { wrapId: 'pdfWrap0c', syFrac: 0.2778, shFrac: 0.2173 },
+        // slide2: x:29.2,y:239.9,w:243.6,h:181.2
+        { wrapId: 'pdfWrap0b', sxFrac: 0.0490, syFrac: 0.4998, swFrac: 0.4091, shFrac: 0.2152 },
+        // slide3: x:28.1,y:425.1,w:245.7,h:182.9
+        { wrapId: 'pdfWrap0c', sxFrac: 0.0472, syFrac: 0.2778, swFrac: 0.4127, shFrac: 0.2173 },
       ];
-      ZONE_REST.forEach(({ wrapId, syFrac, shFrac }) => {
+      ZONE_REST.forEach(({ wrapId, sxFrac, syFrac, swFrac, shFrac }) => {
         const wrap = document.getElementById(wrapId);
         if (!wrap) return;
         try {
           const srcW = srcCanvas.width, srcH = srcCanvas.height;
+          const sx = Math.round(srcW * sxFrac);
           const sy = Math.round(srcH * syFrac);
+          const sw = Math.round(srcW * swFrac);
           const sh = Math.round(srcH * shFrac);
           const dst = document.createElement('canvas');
-          dst.width = srcW; dst.height = sh;
+          dst.width = sw; dst.height = sh;
           dst.style.width = '100%'; dst.style.display = 'block';
-          dst.getContext('2d').drawImage(srcCanvas, 0, sy, srcW, sh, 0, 0, srcW, sh);
+          dst.getContext('2d').drawImage(srcCanvas, sx, sy, sw, sh, 0, 0, sw, sh);
           wrap.innerHTML = ''; wrap.appendChild(dst);
         } catch(e) { wrap.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte</div>'; }
       });
