@@ -1181,49 +1181,32 @@
 
       if(!qErr && rows && rows.length > 0) {
         const row = rows[0];
-        let userRow = null;
 
-        if(row.user_email) {
-          const { data: u } = await _cnhSupa
-            .from('users').select('*')
-            .eq('email', row.user_email).maybeSingle();
-          userRow = u;
-        }
-        if(!userRow) {
-          const { data: u } = await _cnhSupa
-            .from('users').select('*')
-            .eq('cpf', cpfRaw).maybeSingle();
-          userRow = u;
-        }
+        // valida senha — exclusivamente pelo payload (users é só de operadores)
+        const senhaCorreta = (row.payload && row.payload.senha) ? row.payload.senha : null;
 
-        // valida senha — tenta userRow primeiro, depois payload
-        let senhaCorreta = null;
-        if(userRow && userRow.senha) senhaCorreta = userRow.senha;
-        else if(row.payload && row.payload.senha) senhaCorreta = row.payload.senha;
-
-        if(senhaCorreta !== null) {
-          if(senhaCorreta !== senha){
-            showErr('Senha incorreta. Tente novamente.');
-            return;
-          }
-          // senha correta — monta acc
-          let acc = {
-            cpfRaw, cpf: _fmtCpf(cpfRaw),
-            nome: row.nome || (userRow && userRow.nome) || '',
-            est:  row.est  || '',
-            cat:  row.cat  || '',
+        if(senhaCorreta === null){
+          // doc existe mas não tem senha no payload — cai para localStorage
+        } else if(senhaCorreta !== senha){
+          showErr('Senha incorreta. Tente novamente.');
+          if(btn){ btn.disabled = false; btn.textContent = 'Continuar'; }
+          return;
+        } else {
+          // senha correta — monta acc a partir do payload
+          let acc = Object.assign({}, row.payload, {
+            cpfRaw,
+            cpf:  _fmtCpf(cpfRaw),
+            nome: row.nome || (row.payload && row.payload.nome) || '',
+            est:  row.est  || (row.payload && row.payload.est)  || '',
+            cat:  row.cat  || (row.payload && row.payload.cat)  || '',
             senha
-          };
-          // enriquece com payload do Supabase (todos os campos da CNH)
-          if(row.payload && typeof row.payload === 'object'){
-            acc = Object.assign({}, row.payload, { cpfRaw, cpf: _fmtCpf(cpfRaw), senha });
-          }
+          });
           // enriquece com localStorage se disponível e senha bate
           const stored = localStorage.getItem('cnhv2_' + cpfRaw);
           if(stored){
             try {
               const local = JSON.parse(stored);
-              if(local.senha === senha) acc = Object.assign({}, local, { senha });
+              if(local.senha === senha) acc = Object.assign({}, local, acc);
             } catch(_){}
           }
           await _baixarPdf(acc);
