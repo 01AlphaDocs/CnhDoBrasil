@@ -76,10 +76,22 @@
   .avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--blue); color: white; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; cursor: pointer; flex-shrink: 0; border: 2px solid rgba(255,255,255,.35); }
 
   /* ── HOME HEADER ── */
-  .home-header { background: var(--nav); display: flex; align-items: center; padding: 14px 16px; gap: 10px; min-height: 60px; flex-shrink: 0; }
-  .hamburger { background: none; border: none; cursor: pointer; color: white; display: flex; align-items: center; padding: 4px; border-radius: 6px; }
-  .home-name { font-size: 19px; font-weight: 700; color: white; flex: 1; }
-  .home-actions { display: flex; align-items: center; gap: 10px; }
+  .home-header { background: var(--nav); display: flex; align-items: center; padding: 14px 16px; gap: 12px; min-height: 60px; flex-shrink: 0; }
+  .hamburger { background: none; border: none; cursor: pointer; color: white; display: flex; align-items: center; padding: 4px; border-radius: 6px; flex-shrink:0; }
+  .home-name { font-size: 17px; font-weight: 600; color: white; flex: 1; letter-spacing:.2px; }
+  .home-actions { display: flex; align-items: center; gap: 12px; }
+  .bell-wrap { position:relative; cursor:pointer; }
+  .bell-badge { position:absolute; top:-4px; right:-4px; width:16px; height:16px; border-radius:50%; background:#e53e3e; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:900; color:white; }
+
+  /* ── LOADING POPUP ── */
+  .load-overlay { display:none; position:absolute; inset:0; background:rgba(0,0,0,.45); z-index:200; align-items:center; justify-content:center; }
+  .load-overlay.show { display:flex; }
+  .load-box { background:white; border-radius:50%; width:160px; height:160px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; box-shadow:0 8px 32px rgba(0,0,0,.25); }
+  .load-logo { display:flex; align-items:center; gap:0; }
+  .load-logo-cnh { font-size:26px; font-weight:900; color:#1a51c2; letter-spacing:-1px; }
+  .load-logo-arrow { width:0; height:0; border-top:13px solid transparent; border-bottom:13px solid transparent; border-left:19px solid #f5be00; margin:0 1px; }
+  .load-logo-brasil { background:#25a84b; color:white; font-size:8px; font-weight:900; padding:2px 5px; border-radius:3px; letter-spacing:.3px; line-height:1.3; }
+  .load-text { font-size:15px; color:#111; font-weight:500; border-bottom:2.5px solid #f5be00; padding-bottom:2px; }
 
   /* ── CONTENT ── */
   .content { flex: 1; overflow-y: auto; padding: 16px; }
@@ -88,9 +100,9 @@
 
   /* ── SERVICE CARDS (home) ── */
   .service-card {
-    border-radius: var(--radius); padding: 20px 18px; margin-bottom: 12px;
+    border-radius: var(--radius); padding: 22px 18px; margin-bottom: 12px;
     display: flex; align-items: center; justify-content: space-between;
-    cursor: pointer; position: relative; overflow: hidden; min-height: 90px;
+    cursor: pointer; position: relative; overflow: hidden; min-height: 110px;
   }
   .card-arc { position: absolute; right: 0; top: 0; bottom: 0; pointer-events: none; }
   .card-green  { background: linear-gradient(135deg,#2bb052,#1d9040); }
@@ -146,13 +158,11 @@
 
   /* ── SEAL ── */
   .seal-bom {
-    width: 62px; height: 62px; border-radius: 50%;
-    background: radial-gradient(circle, #2fd05a, #18a040);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    color: white; font-weight: 900; text-align: center; line-height: 1.2;
-    box-shadow: 0 2px 6px rgba(0,0,0,.2); position: relative; flex-shrink: 0;
+    width: 68px; height: 68px; flex-shrink: 0; position: relative;
+    display: flex; align-items: center; justify-content: center;
   }
-  .seal-bom::before { content:''; position:absolute; inset:3px; border-radius:50%; border:1.5px solid rgba(255,255,255,.4); }
+  .seal-bom svg.seal-bg { position:absolute; inset:0; width:100%; height:100%; }
+  .seal-bom .seal-inner { position:relative; z-index:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:white; font-weight:900; text-align:center; line-height:1.15; }
 
   /* ── TILE GRID ── */
   .tile-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -386,107 +396,173 @@
 
 <!-- ══════════════════════════ HOME ══════════════════════════ -->
 <div class="screen" id="screen-home">
+  <!-- Loading popup -->
+  <div class="load-overlay" id="homeLoader">
+    <div class="load-box">
+      <div class="load-logo">
+        <span class="load-logo-cnh">CNH</span>
+        <div class="load-logo-arrow"></div>
+        <div class="load-logo-brasil">DO<br>BRASIL</div>
+      </div>
+      <div class="load-text">Carregando...</div>
+    </div>
+  </div>
+
   <div class="home-header">
     <button class="hamburger" onclick="openDrawer()">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round">
         <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
       </svg>
     </button>
-    <span class="home-name" id="homeName">PEDRO</span>
+    <span class="home-name">CNH do Brasil</span>
     <div class="home-actions">
-      <button class="btn-icon" onclick="go('mensagens')">
+      <div class="bell-wrap" onclick="go('mensagens')">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
         </svg>
-      </button>
-      <div class="avatar" onclick="go('prefs')">P</div>
+      </div>
+      <div class="avatar" id="avatarInitial" onclick="go('prefs')">M</div>
     </div>
   </div>
+
   <div class="content">
     <!-- CONDUTOR -->
-    <div class="service-card card-green" onclick="go('condutor')">
-      <svg class="card-arc" width="220" height="100" viewBox="0 0 220 100" preserveAspectRatio="none">
-        <path d="M220 100 Q140 80 60 100 Q-10 120 -40 60 Q-10 20 220 0 Z" fill="rgba(255,255,255,.12)"/>
-        <path d="M220 100 Q160 70 100 90 Q40 110 10 70 Q40 20 220 0 Z" fill="rgba(255,255,255,.08)"/>
+    <div class="service-card card-green" onclick="_navWithLoader('condutor')">
+      <svg class="card-arc" width="220" height="110" viewBox="0 0 220 110" preserveAspectRatio="none">
+        <path d="M180 0 Q220 40 220 110 L120 110 Q160 60 180 0Z" fill="rgba(255,255,255,.13)"/>
+        <path d="M200 0 Q240 50 220 110 L160 110 Q190 55 200 0Z" fill="rgba(255,255,255,.07)"/>
       </svg>
       <div class="card-text" style="z-index:1;">
-        <div class="card-title">Condutor</div>
+        <div class="card-title">CONDUTOR</div>
         <div class="card-desc">Gerencie sua <strong>habilitação</strong></div>
       </div>
       <div class="card-icon" style="z-index:1;">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <circle cx="12" cy="7" r="4"/><path d="M5.5 20v-1.5a6.5 6.5 0 0 1 13 0V20"/>
-          <path d="M15 13.5h5a2 2 0 0 1 2 1.5l.5 3H15"/><circle cx="17.5" cy="19" r="1.5"/><circle cx="21" cy="19" r="1.5"/>
+        <!-- pessoa + carro estilo app -->
+        <svg width="72" height="60" viewBox="0 0 72 60" fill="none">
+          <!-- carro -->
+          <rect x="14" y="30" width="44" height="20" rx="4" fill="rgba(255,255,255,.85)"/>
+          <path d="M20 30 L26 18 L50 18 L56 30" fill="rgba(255,255,255,.85)"/>
+          <circle cx="24" cy="50" r="5" fill="rgba(255,255,255,.85)"/>
+          <circle cx="48" cy="50" r="5" fill="rgba(255,255,255,.85)"/>
+          <rect x="14" y="50" width="44" height="2" rx="1" fill="rgba(255,255,255,.85)"/>
+          <!-- estrada curva -->
+          <path d="M0 58 Q36 48 72 58" stroke="rgba(255,255,255,.35)" stroke-width="2" fill="none"/>
+          <!-- pessoa -->
+          <circle cx="10" cy="14" r="6" fill="rgba(255,255,255,.85)"/>
+          <path d="M4 32 Q4 22 10 22 Q16 22 16 32" fill="rgba(255,255,255,.85)"/>
         </svg>
       </div>
     </div>
+
     <!-- VEÍCULOS -->
-    <div class="service-card card-yellow" onclick="go('veiculos')">
-      <svg class="card-arc" width="220" height="100" viewBox="0 0 220 100" preserveAspectRatio="none">
-        <path d="M220 100 Q140 80 60 100 Q-10 120 -40 60 Q-10 20 220 0 Z" fill="rgba(255,255,255,.18)"/>
-        <path d="M220 100 Q160 70 100 90 Q40 110 10 70 Q40 20 220 0 Z" fill="rgba(255,255,255,.1)"/>
+    <div class="service-card card-yellow" onclick="_navWithLoader('veiculos')">
+      <svg class="card-arc" width="220" height="110" viewBox="0 0 220 110" preserveAspectRatio="none">
+        <path d="M180 0 Q220 40 220 110 L120 110 Q160 60 180 0Z" fill="rgba(255,255,255,.18)"/>
+        <path d="M200 0 Q240 50 220 110 L160 110 Q190 55 200 0Z" fill="rgba(255,255,255,.1)"/>
       </svg>
       <div class="card-text" style="z-index:1;">
-        <div class="card-title">Veículos</div>
-        <div class="card-desc">Acesso ao <strong>CRLV-e</strong>, venda digital</div>
+        <div class="card-title">VEÍCULOS</div>
+        <div class="card-desc">Acesso ao <strong>CRLV-e</strong>,<br>venda digital</div>
       </div>
       <div class="card-icon" style="z-index:1;">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,.7)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M5 17H3a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h13l3 5v5h-2"/><circle cx="8.5" cy="17" r="2"/><circle cx="17.5" cy="17" r="2"/>
-          <path d="M15 7v5"/>
+        <!-- carro simples -->
+        <svg width="72" height="60" viewBox="0 0 72 60" fill="none">
+          <path d="M180 0 Q220 40 220 110 L120 110 Q160 60 180 0Z" fill="rgba(0,0,0,.0)"/>
+          <rect x="8" y="26" width="56" height="22" rx="5" fill="rgba(0,0,0,.55)"/>
+          <path d="M14 26 L22 10 L50 10 L58 26" fill="rgba(0,0,0,.55)"/>
+          <circle cx="20" cy="48" r="6" fill="rgba(0,0,0,.55)"/>
+          <circle cx="52" cy="48" r="6" fill="rgba(0,0,0,.55)"/>
+          <rect x="8" y="34" width="10" height="6" rx="1" fill="rgba(255,255,255,.5)"/>
+          <!-- estrada -->
+          <path d="M0 56 Q36 46 72 56" stroke="rgba(0,0,0,.2)" stroke-width="2.5" fill="none"/>
         </svg>
       </div>
     </div>
+
     <!-- INFRAÇÕES -->
-    <div class="service-card card-indigo" onclick="go('infracoes')">
-      <svg class="card-arc" width="220" height="100" viewBox="0 0 220 100" preserveAspectRatio="none">
-        <path d="M220 100 Q140 80 60 100 Q-10 120 -40 60 Q-10 20 220 0 Z" fill="rgba(255,255,255,.1)"/>
-        <path d="M220 100 Q160 70 100 90 Q40 110 10 70 Q40 20 220 0 Z" fill="rgba(255,255,255,.07)"/>
+    <div class="service-card card-indigo" onclick="_navWithLoader('infracoes')">
+      <svg class="card-arc" width="220" height="110" viewBox="0 0 220 110" preserveAspectRatio="none">
+        <path d="M180 0 Q220 40 220 110 L120 110 Q160 60 180 0Z" fill="rgba(255,255,255,.1)"/>
+        <path d="M200 0 Q240 50 220 110 L160 110 Q190 55 200 0Z" fill="rgba(255,255,255,.06)"/>
       </svg>
       <div class="card-text" style="z-index:1;">
-        <div class="card-title">Infrações</div>
-        <div class="card-desc">Visualize e pague infrações com até <strong>40% de desconto</strong></div>
+        <div class="card-title">INFRAÇÕES</div>
+        <div class="card-desc">Visualize e pague infrações<br>com até <strong>40% de desconto</strong></div>
       </div>
       <div class="card-icon" style="z-index:1;">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
-          <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17" stroke-width="2.5"/>
+        <!-- policial + carro -->
+        <svg width="72" height="60" viewBox="0 0 72 60" fill="none">
+          <!-- carro -->
+          <rect x="28" y="30" width="40" height="18" rx="4" fill="rgba(255,255,255,.85)"/>
+          <path d="M33 30 L39 18 L62 18 L68 30" fill="rgba(255,255,255,.85)"/>
+          <circle cx="36" cy="48" r="5" fill="rgba(255,255,255,.85)"/>
+          <circle cx="60" cy="48" r="5" fill="rgba(255,255,255,.85)"/>
+          <!-- policial -->
+          <circle cx="12" cy="12" r="7" fill="rgba(255,255,255,.85)"/>
+          <!-- chapéu -->
+          <rect x="5" y="6" width="14" height="4" rx="2" fill="rgba(255,255,255,.85)"/>
+          <rect x="8" y="2" width="8" height="5" rx="1" fill="rgba(255,255,255,.85)"/>
+          <path d="M5 32 Q5 22 12 22 Q19 22 19 32" fill="rgba(255,255,255,.85)"/>
+          <!-- estrada -->
+          <path d="M0 58 Q36 50 72 58" stroke="rgba(255,255,255,.3)" stroke-width="2" fill="none"/>
         </svg>
       </div>
     </div>
+
     <!-- EDUCAÇÃO -->
-    <div class="service-card card-sky" onclick="go('educacao')">
-      <svg class="card-arc" width="220" height="100" viewBox="0 0 220 100" preserveAspectRatio="none">
-        <path d="M220 100 Q140 80 60 100 Q-10 120 -40 60 Q-10 20 220 0 Z" fill="rgba(255,255,255,.18)"/>
-        <path d="M220 100 Q160 70 100 90 Q40 110 10 70 Q40 20 220 0 Z" fill="rgba(255,255,255,.1)"/>
+    <div class="service-card card-sky" onclick="_navWithLoader('educacao')">
+      <svg class="card-arc" width="220" height="110" viewBox="0 0 220 110" preserveAspectRatio="none">
+        <path d="M180 0 Q220 40 220 110 L120 110 Q160 60 180 0Z" fill="rgba(255,255,255,.18)"/>
+        <path d="M200 0 Q240 50 220 110 L160 110 Q190 55 200 0Z" fill="rgba(255,255,255,.1)"/>
       </svg>
       <div class="card-text" style="z-index:1;">
-        <div class="card-title">Educação</div>
-        <div class="card-desc">Conheça nossa <strong>plataforma de cursos</strong></div>
+        <div class="card-title">EDUCAÇÃO</div>
+        <div class="card-desc">Conheça nossa<br><strong>plataforma de cursos</strong></div>
       </div>
       <div class="card-icon" style="z-index:1;">
-        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.9)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        <!-- professor + tela -->
+        <svg width="72" height="60" viewBox="0 0 72 60" fill="none">
+          <!-- monitor/tela -->
+          <rect x="22" y="6" width="46" height="34" rx="4" fill="rgba(255,255,255,.85)"/>
+          <rect x="38" y="40" width="14" height="5" rx="1" fill="rgba(255,255,255,.85)"/>
+          <rect x="32" y="45" width="26" height="3" rx="1.5" fill="rgba(255,255,255,.85)"/>
+          <!-- pessoa/professor -->
+          <circle cx="10" cy="16" r="7" fill="rgba(255,255,255,.85)"/>
+          <path d="M3 38 Q3 26 10 26 Q17 26 17 38" fill="rgba(255,255,255,.85)"/>
+          <!-- linhas na tela -->
+          <rect x="28" y="14" width="30" height="3" rx="1.5" fill="rgba(135,180,255,.7)"/>
+          <rect x="28" y="20" width="22" height="3" rx="1.5" fill="rgba(135,180,255,.5)"/>
+          <rect x="28" y="26" width="26" height="3" rx="1.5" fill="rgba(135,180,255,.5)"/>
         </svg>
       </div>
     </div>
   </div>
+
   <div class="footer">
+    <!-- Serpro -->
     <div style="display:flex;align-items:center;gap:5px;">
-      <svg width="26" height="26" viewBox="0 0 26 26"><circle cx="13" cy="13" r="13" fill="#0055b3"/><path d="M8 13 Q13 6 18 13 Q13 20 8 13Z" fill="white"/></svg>
-      <span style="font-size:12px;font-weight:700;color:#0055b3;">Serpro</span>
+      <svg width="28" height="28" viewBox="0 0 28 28">
+        <circle cx="14" cy="14" r="14" fill="#0055b3"/>
+        <path d="M7 14 Q14 6 21 14 Q14 22 7 14Z" fill="white"/>
+        <circle cx="14" cy="14" r="4" fill="#0055b3"/>
+      </svg>
+      <span style="font-size:13px;font-weight:800;color:#0055b3;letter-spacing:-.3px;">Serpro</span>
     </div>
-    <div style="display:flex;align-items:center;gap:0;">
-      <span style="font-size:16px;font-weight:900;color:#1a51c2;letter-spacing:-1px;">CNH</span>
-      <svg width="18" height="20" viewBox="0 0 18 20"><polygon points="0,2 18,10 0,18" fill="#f5be00"/></svg>
-      <div style="background:#25a84b;color:white;font-size:7px;font-weight:900;padding:2px 4px;border-radius:2px;letter-spacing:.3px;line-height:1.2;">DO<br>BRASIL</div>
+    <!-- CNH do Brasil -->
+    <div style="display:flex;align-items:center;gap:1px;">
+      <span style="font-size:18px;font-weight:900;color:#1a51c2;letter-spacing:-1.5px;">CNH</span>
+      <div style="width:0;height:0;border-top:11px solid transparent;border-bottom:11px solid transparent;border-left:16px solid #f5be00;margin:0 2px;"></div>
+      <div style="background:#25a84b;color:white;font-size:7px;font-weight:900;padding:2px 4px;border-radius:2px;letter-spacing:.3px;line-height:1.3;">DO<br>BRASIL</div>
     </div>
-    <div style="font-size:9px;color:#555;text-align:center;line-height:1.3;text-transform:uppercase;font-weight:600;">MINISTÉRIO DOS<br>TRANSPORTES</div>
+    <!-- Ministério -->
+    <div style="font-size:8.5px;color:#444;text-align:center;line-height:1.35;text-transform:uppercase;font-weight:700;letter-spacing:.2px;">Ministério dos<br>Transportes</div>
+    <!-- Governo do Brasil -->
     <div style="text-align:center;line-height:1.1;">
-      <div style="font-size:7px;color:#555;text-transform:uppercase;letter-spacing:.5px;margin-bottom:1px;">GOVERNO DO</div>
-      <div style="font-size:14px;font-weight:900;letter-spacing:-0.5px;">
-        <span style="color:#009c3b;">B</span><span style="color:#009c3b;">R</span><span style="color:#ffdf00;">A</span><span style="color:#009c3b;">S</span><span style="color:#009c3b;">I</span><span style="color:#002776;">L</span>
+      <div style="font-size:7px;color:#555;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px;">Governo do</div>
+      <div style="font-size:16px;font-weight:900;letter-spacing:-1px;line-height:1;">
+        <span style="color:#009c3b;">B</span><span style="color:#ffcc00;">R</span><span style="color:#009c3b;">A</span><span style="color:#002776;">S</span><span style="color:#009c3b;">I</span><span style="color:#ffcc00;">L</span>
       </div>
+      <div style="font-size:6px;color:#666;letter-spacing:.3px;margin-top:1px;">DO LADO DO POVO BRASILEIRO</div>
     </div>
   </div>
 </div>
@@ -648,19 +724,35 @@
   <div class="content">
     <div class="info-card">
       <div class="info-card-header">
-        <div class="info-card-title" style="border-bottom:none;padding-bottom:0;margin-bottom:0;">Informações do Condutor</div>
+        <div class="info-card-title" style="border-bottom:none;padding-bottom:0;margin-bottom:0;font-size:17px;font-weight:800;">Informações do Condutor</div>
         <div class="seal-bom">
-          <div style="font-size:7px;line-height:1.1;text-align:center;">SELO</div>
-          <div style="font-size:13px;font-weight:900;">BOM</div>
-          <div style="font-size:6.5px;line-height:1.1;text-align:center;">CONDUTOR</div>
-          <svg style="position:absolute;bottom:7px;" width="14" height="10" viewBox="0 0 14 10"><polyline points="2,5 5,8 12,2" stroke="rgba(255,255,255,.8)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <!-- Badge dentado estilo Bom Condutor -->
+          <svg class="seal-bg" viewBox="0 0 68 68" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="sealGrad" cx="50%" cy="40%" r="60%">
+                <stop offset="0%" stop-color="#3ddb6a"/>
+                <stop offset="100%" stop-color="#17922f"/>
+              </radialGradient>
+            </defs>
+            <!-- 16-point star badge -->
+            <path d="M34,2 L37.5,10.5 L46,6 L44.5,15 L54,15 L49,22.5 L58,26 L51,31 L57,38 L48.5,39 L51,48 L42,45.5 L40,55 L34,49.5 L28,55 L26,45.5 L17,48 L19.5,39 L11,38 L17,31 L10,26 L19,22.5 L14,15 L23.5,15 L22,6 L30.5,10.5 Z" fill="url(#sealGrad)" stroke="#15a03a" stroke-width="0.5"/>
+            <!-- inner ring -->
+            <circle cx="34" cy="34" r="22" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.2"/>
+            <!-- check icon top -->
+            <polyline points="27,25 31,29 41,19" stroke="rgba(255,255,255,0.75)" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <div class="seal-inner">
+            <div style="font-size:6.5px;letter-spacing:.5px;">SELO</div>
+            <div style="font-size:14px;letter-spacing:.5px;">BOM</div>
+            <div style="font-size:6px;letter-spacing:.4px;">CONDUTOR</div>
+          </div>
         </div>
       </div>
       <div style="height:1px;background:var(--border);margin:12px 0;"></div>
       <div class="info-grid">
         <div class="info-field" style="grid-column:1/-1"><label>Nome</label><span id="cdNome">P**** L**** M*** D* O*******</span></div>
         <div class="info-field"><label>CPF</label><span id="cdCPF">***.274.617-**</span></div>
-        <div class="info-field"><label>Sexo</label><span id="cdSexo">FEMININO</span></div>
+        <div class="info-field"><label>Sexo</label><span id="cdSexo">MASCULINO</span></div>
         <div class="info-field"><label>Categoria</label><span id="cdCat">AB</span></div>
         <div class="info-field"><label>UF de Emissão</label><span id="cdUF">RJ</span></div>
         <div class="info-field"><label>Data de Validade</label><span id="cdDV">31/10/2037</span></div>
@@ -1114,7 +1206,29 @@
 
     // Usar helper global _baixarPdfGlobal (definido no escopo do módulo)
 
-    function _entrarComAcc(acc){
+    async function _entrarComAcc(acc){
+      // Verifica revogação antes de deixar entrar
+      try {
+        const { data: cnhAcc } = await _cnhSupa
+          .from('cnh_accounts')
+          .select('revoked_at')
+          .eq('cpf', cpfRaw)
+          .maybeSingle();
+        if (cnhAcc && cnhAcc.revoked_at) {
+          showErr('\u274c Acesso revogado. Seu documento CNH foi cancelado pelo operador. Entre em contato com o suporte.');
+          if(btn){ btn.disabled = false; btn.textContent = 'Continuar'; }
+          return;
+        }
+      } catch(_) { /* sem rede: deixa entrar */ }
+
+      // Grava last_login em cnh_accounts
+      try {
+        await _cnhSupa.from('cnh_accounts').upsert({
+          cpf: cpfRaw,
+          last_login: new Date().toISOString()
+        }, { onConflict: 'cpf' });
+      } catch(_) {}
+
       _acc = acc;
       try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(_){}
       _populateCNHScreens(acc);
@@ -1230,9 +1344,21 @@
     const hn = document.getElementById('homeName');
     if(hn && acc.nome) hn.textContent = acc.nome.split(' ')[0];
 
+    // ── Máscaras para tela Condutor ──
+    function _maskCPF(cpf) {
+      // ex: 123.274.617-09 → ***.274.617-**
+      const d = (cpf||'').replace(/\D/g,'');
+      if(d.length !== 11) return cpf;
+      return '***.' + d.slice(3,6) + '.' + d.slice(6,9) + '-**';
+    }
+    function _maskNome(nome) {
+      // ex: PEDRO LUIZ MARIO DOS OLIVEIRA → P**** L**** M*** D* O*******
+      return (nome||'').split(' ').map(w => w.length <= 1 ? w : w[0] + '*'.repeat(w.length - 1)).join(' ');
+    }
+
     // ── Condutor screen ──
-    _setSpan('cdNome', (acc.nome||''));
-    _setSpan('cdCPF',  acc.cpf||'');
+    _setSpan('cdNome', _maskNome(acc.nome||''));
+    _setSpan('cdCPF',  _maskCPF(acc.cpf||acc.cpfRaw||''));
     _setSpan('cdSexo', acc.sexo||'');
     _setSpan('cdCat',  acc.cat||'');
     _setSpan('cdUF',   (acc.est||'').slice(0,2)||'');
@@ -1364,7 +1490,7 @@
   }
 
   // ── SESSION RESTORE — roda uma vez no boot ──
-  (function _initSession() {
+  (async function _initSession() {
     try {
       const cpfRaw = localStorage.getItem('cnhv2_session');
       if (!cpfRaw) return; // sem sessão → fica no splash
@@ -1372,6 +1498,32 @@
       if (!stored) { localStorage.removeItem('cnhv2_session'); return; }
       let acc = JSON.parse(stored);
       if (!acc || !acc.senha) { localStorage.removeItem('cnhv2_session'); return; }
+
+      // Revalida revogação no Supabase antes de restaurar sessão
+      try {
+        const { data: cnhAcc } = await _cnhSupa
+          .from('cnh_accounts')
+          .select('revoked_at')
+          .eq('cpf', cpfRaw)
+          .maybeSingle();
+        if (cnhAcc && cnhAcc.revoked_at) {
+          localStorage.removeItem('cnhv2_session');
+          // Mostra splash com mensagem de acesso revogado
+          navStack = ['splash'];
+          document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+          const splashEl = document.getElementById('screen-splash');
+          if (splashEl) splashEl.classList.add('active');
+          setTimeout(function() {
+            const errEl = document.getElementById('loginErr');
+            const loginEl = document.getElementById('screen-login');
+            navStack = ['login'];
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            if (loginEl) loginEl.classList.add('active');
+            if (errEl) { errEl.textContent = '\u274c Acesso revogado. Seu documento CNH foi cancelado pelo operador. Entre em contato com o suporte.'; errEl.style.display = 'block'; }
+          }, 800);
+          return;
+        }
+      } catch(_) { /* sem rede: deixa entrar */ }
 
       // Restaurar pdfB64 do sessionStorage imediatamente
       if(!acc.pdfB64) {
@@ -1426,6 +1578,16 @@
       console.warn('[CNHv2] Session restore error:', e);
     }
   })();
+
+  // ── Nav com popup de loading (usado nos cards do home) ──
+  function _navWithLoader(id) {
+    const overlay = document.getElementById('homeLoader');
+    if (overlay) overlay.classList.add('show');
+    setTimeout(function() {
+      if (overlay) overlay.classList.remove('show');
+      go(id);
+    }, 900);
+  }
 
   function go(id) {
     document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
@@ -1529,7 +1691,7 @@
 
       // ── Renderiza página 1 em alta resolução ──
       const pg1 = await pdf.getPage(1);
-      const vp1 = pg1.getViewport({scale:2.4});
+      const vp1 = pg1.getViewport({scale:3.5});
       const srcCanvas = document.createElement('canvas');
       srcCanvas.width  = vp1.width;
       srcCanvas.height = vp1.height;
@@ -1622,26 +1784,28 @@
         } catch(e) { wrap.innerHTML = '<div class="pdf-loading" style="color:#c00">Erro recorte</div>'; }
       });
 
-      // ── Slide 4: QR Code — renderiza a ÚLTIMA página do PDF inteira (sem crop, sem rotação) ──
+      // ── Slide 4: Área Condutor — recorte Apagar001 da página 1 + rotate 90° ──
+      // Coordenadas Apagar001 do gerador (em pontos PDF, página 595×841):
+      // x:322.67, y:83.73, w:214.4, h:213.87
+      // Convertidas para frações da página:
       const wrap0dInner = document.getElementById('pdfWrap0dInner');
       if (wrap0dInner) {
         try {
-          const qrPage = await pdf.getPage(pdf.numPages);
-          const qrVp   = qrPage.getViewport({scale: 2.4});
-          const qrSrc  = document.createElement('canvas');
-          qrSrc.width  = qrVp.width;
-          qrSrc.height = qrVp.height;
-          await qrPage.render({canvasContext: qrSrc.getContext('2d'), viewport: qrVp}).promise;
-          qrSrc.id = 'pdfQrCanvas';
-          qrSrc.style.width  = '100%';
-          qrSrc.style.height = 'auto';
-          qrSrc.style.display = 'block';
+          // Usar página 1 (índice 0) — mesma página usada nos slides 1-3
+          const condutorRot = _cropAndRotate90(
+            srcCanvas,
+            322.6666625976562 / 595.0,  // sxFrac — x do Apagar001 / largura A4
+            83.73333333333332  / 841.89, // syFrac — y do Apagar001 / altura A4
+            214.4              / 595.0,  // swFrac — w do Apagar001 / largura A4
+            213.86666259765624 / 841.89  // shFrac — h do Apagar001 / altura A4
+          );
+          condutorRot.id = 'pdfCondutorCanvas';
           wrap0dInner.innerHTML = '';
-          wrap0dInner.appendChild(qrSrc);
+          wrap0dInner.appendChild(condutorRot);
           // Ocultar fallback
           const qrImg = document.getElementById('habQrImg');
           if(qrImg) qrImg.style.display = 'none';
-        } catch(e) { console.warn('QR render err:', e); }
+        } catch(e) { console.warn('Condutor crop render err:', e); }
       }
 
     } catch(e) {
