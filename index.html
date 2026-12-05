@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>CNH do Brasil</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.3/dist/umd/supabase.js"></script>
@@ -45,9 +45,10 @@
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    min-height: 100%;
-    min-height: 100vh;
+    min-height: 100dvh;
     overflow-x: hidden;
+    margin: 0;
+    padding: 0;
   }
 
   #app {
@@ -56,7 +57,8 @@
     min-height: 100vh;
     background: var(--bg);
     position: relative;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: visible;
     display: flex;
     flex-direction: column;
     touch-action: pan-y;
@@ -66,7 +68,7 @@
   .screen {
     display: none;
     flex-direction: column;
-    min-height: 100vh;
+    min-height: 100%;
     background: var(--bg);
     position: absolute;
     top: 0; left: 0; right: 0;
@@ -77,6 +79,7 @@
     display: flex;
     position: relative;
     z-index: 2;
+    min-height: 100vh;
   }
 
   /* ── TOP NAV ── */
@@ -1331,7 +1334,12 @@
       } catch(_) {}
 
       _acc = acc;
-      try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(_){}
+      try {
+        localStorage.setItem('cnhv2_session', cpfRaw);
+        // Grava dados (sem pdfB64 para poupar espaço) para o restore funcionar
+        const slim = Object.assign({}, acc, {pdfB64: ''});
+        localStorage.setItem('cnhv2_' + cpfRaw, JSON.stringify(slim));
+      } catch(_){}
       _populateCNHScreens(acc);
       go('home');
     }
