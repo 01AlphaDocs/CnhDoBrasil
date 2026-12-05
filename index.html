@@ -35,7 +35,12 @@
     --radius-sm: 10px;
   }
 
-  html { height: 100%; overflow-x: hidden; }
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+  }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -44,42 +49,36 @@
     background: #c8cdd6;
     display: flex;
     justify-content: center;
-    align-items: flex-start;
-    min-height: 100dvh;
-    overflow-x: hidden;
-    margin: 0;
-    padding: 0;
+    align-items: stretch;
+    height: 100%;
+    height: 100dvh;
   }
 
   #app {
     width: 100%;
     max-width: 430px;
-    min-height: 100vh;
+    height: 100%;
+    height: 100dvh;
     background: var(--bg);
     position: relative;
-    overflow-x: hidden;
-    overflow-y: visible;
-    display: flex;
-    flex-direction: column;
+    overflow: hidden;
+    flex-shrink: 0;
     touch-action: pan-y;
   }
 
-  /* ── SCREENS ── */
+  /* ── SCREENS — camadas absolutas cobrindo o #app inteiro ── */
   .screen {
     display: none;
     flex-direction: column;
-    min-height: 100%;
-    background: var(--bg);
     position: absolute;
-    top: 0; left: 0; right: 0;
-    min-width: 100%;
+    inset: 0;
+    background: var(--bg);
     z-index: 1;
+    overflow: hidden;
   }
   .screen.active {
     display: flex;
-    position: relative;
     z-index: 2;
-    min-height: 100vh;
   }
 
   /* ── TOP NAV ── */
@@ -116,7 +115,7 @@
   .load-text { font-size:15px; color:#111; font-weight:500; border-bottom:2.5px solid #f5be00; padding-bottom:2px; }
 
   /* ── CONTENT ── */
-  .content { flex: 1; overflow-y: auto; padding: 16px; }
+  .content { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px; min-height: 0; }
   .content::-webkit-scrollbar { display: none; }
   .content { -ms-overflow-style: none; scrollbar-width: none; }
 
@@ -193,10 +192,10 @@
   .tile-label { font-size: 11px; font-weight: 700; color: var(--blue); text-transform: uppercase; text-align: center; letter-spacing: .3px; line-height: 1.4; }
 
   /* ── CAROUSEL ── */
-  .carousel { flex: 1; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+  .carousel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
   .carousel-hint { text-align: center; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
   .carousel-hint a { color: var(--blue); text-decoration: none; font-weight: 500; }
-  .slides-wrap { flex: 1; position: relative; overflow: hidden; }
+  .slides-wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; }
   .slides { display: flex; transition: transform .3s ease; height: 100%; }
   .slide { min-width: 100%; height: 100%; display: flex; align-items: stretch; justify-content: stretch; }
 
@@ -248,7 +247,7 @@
   .hist-row-left strong { font-size: 14px; font-weight: 600; color: #111; }
 
   /* ── HIST DETAIL PAGES ── */
-  .hd-pages-wrap { flex: 1; overflow: hidden; position: relative; }
+  .hd-pages-wrap { flex: 1; min-height: 0; overflow: hidden; position: relative; }
   .hd-pages { display: flex; height: 100%; transition: transform .3s ease; }
   .hd-page { min-width: 100%; overflow-y: auto; padding: 16px; }
   .hd-page::-webkit-scrollbar { display: none; }
@@ -278,7 +277,7 @@
   .chevron { color: var(--muted); flex-shrink: 0; }
 
   /* ── PLACEHOLDER ── */
-  .placeholder-body { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; gap: 16px; color: var(--muted); text-align: center; }
+  .placeholder-body { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; gap: 16px; color: var(--muted); text-align: center; overflow: hidden; }
   .placeholder-body h2 { font-size: 18px; color: #333; }
   .placeholder-body p { font-size: 14px; }
 
@@ -321,7 +320,7 @@
   .static-p { font-size: 14px; line-height: 1.72; color: #333; }
 
   /* ── MENSAGENS ── */
-  .msg-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px; }
+  .msg-empty { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px; overflow: hidden; }
   .msg-footer-bar { display: flex; padding: 14px 16px; gap: 10px; border-top: 1px solid var(--border); background: var(--bg); flex-shrink: 0; }
   .msg-btn-on { flex: 1; background: var(--blue); color: #fff; border: none; border-radius: 30px; padding: 13px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .msg-btn-off { flex: 1; background: transparent; color: #aaa; border: none; padding: 13px; font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; }
