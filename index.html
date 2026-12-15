@@ -1150,11 +1150,12 @@
       // O servidor confere CPF, senha e situação da conta e devolve a sessão
       const { data, error } = await _cnhSupa.functions.invoke('cnh-login', { body: { cpf: cpfRaw, senha } });
       if(error || !data || data.error){
-        let msg = (data && data.error) || 'Não foi possível entrar. Tente novamente.';
+        let msg = (data && data.error) || '';
         if(error && error.context && typeof error.context.json === 'function'){
           try { const j = await error.context.json(); if(j && j.error) msg = j.error; } catch(_){}
         }
-        showErr(msg); return;
+        if(!msg && error) msg = 'Falha: ' + (error.message || JSON.stringify(error));
+        showErr(msg || 'Não foi possível entrar. Tente novamente.'); return;
       }
       await _cnhSupa.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
 
@@ -1171,7 +1172,7 @@
       _cnhStartGuard();
     } catch(e) {
       console.warn('[CNHv2] login err:', e);
-      showErr('Erro de conexão. Verifique sua internet e tente novamente.');
+      showErr('Erro no login: ' + (e && e.message ? e.message : e));
     } finally {
       if(btn){ btn.disabled = false; btn.textContent = 'Entrar'; }
     }
