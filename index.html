@@ -10,7 +10,11 @@
   // ── SUPABASE CONFIG ──
   const SUPA_URL = 'https://bfxyoqvgdufhalvsdepn.supabase.co';
   const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJmeHlvcXZnZHVmaGFsdnNkZXBuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU3MTk2OTYsImV4cCI6MjExMTI5NTY5Nn0.l0nWj6JZIKshRXCpk_qYyByndH2bB8asFYWJKDm3iQ8';
-  const _cnhSupa = supabase.createClient(SUPA_URL, SUPA_KEY);
+  // 100% Supabase: a sessão fica só no sessionStorage (nunca localStorage) —
+  // some ao fechar a aba/navegador, nada de dado do cliente persiste solto
+  // no aparelho. Toda a ficha da CNH é buscada de novo do servidor a cada
+  // reabertura (ver _initSession), nunca lida de um cache local.
+  const _cnhSupa = supabase.createClient(SUPA_URL, SUPA_KEY, { auth: { storage: window.sessionStorage } });
 </script>
 <style>
   .pdf-slide-wrap { display:flex; flex-direction:column; align-items:center; gap:14px; padding:4px 0; width:100%; }
@@ -1063,11 +1067,13 @@
 
 <script>
   // ── CNH v2 ACCOUNT ──
-  var _acc = null; // loaded account from localStorage
+  var _acc = null; // conta atual, carregada do Supabase a cada login/reabertura
 
   // ── HASH TRANSFER RECEIVER ──
-  // AlphaDocs passes account data as base64 JSON in URL hash: #transfer=BASE64
-  // This saves it to our localStorage so login works across domains
+  // AlphaDocs passa o CPF (e opcionalmente o PDF, só pra evitar um 2º download)
+  // no hash da URL: #transfer=BASE64. Nada disso vai pro localStorage — só
+  // pré-preenche o campo de CPF na tela de login; os dados da conta em si
+  // vêm sempre do servidor (cnh-login), nunca desse hash.
   (function _receiveTransfer() {
     try {
       const hash = location.hash || '';
@@ -1082,25 +1088,14 @@
       const acc = JSON.parse(json);
       if (!acc || !acc.cpfRaw || !acc.senha) return;
 
-      // ── Separar pdfB64 (pesado) dos dados de conta ──
-      // localStorage tem limite ~5MB: foto + assinatura + QR + PDF estouram facilmente.
-      // pdfB64 vai para sessionStorage (separado, mais espaço disponível).
+      // pdfB64 (se vier) fica só em sessionStorage, nunca localStorage —
+      // some ao fechar a aba, é só uma conveniência pra não baixar de novo.
       const pdfB64 = acc.pdfB64 || '';
       if (pdfB64) {
         try { sessionStorage.setItem('cnhv2_pdf_' + acc.cpfRaw, pdfB64); } catch(e) {
           console.warn('[CNHv2] sessionStorage cheia, PDF não salvo:', e);
         }
       }
-      // Salvar conta sem pdfB64 no localStorage (evita quota exceeded)
-      const slimAcc = Object.assign({}, acc, { pdfB64: '' });
-      try {
-        localStorage.setItem('cnhv2_' + acc.cpfRaw, JSON.stringify(slimAcc));
-      } catch(e) {
-        // Se ainda estourar, tentar sem foto e assinatura também
-        const minAcc = Object.assign({}, slimAcc, { photoUrl: '', sigDataUrl: '', qrDataUrl: '' });
-        try { localStorage.setItem('cnhv2_' + acc.cpfRaw, JSON.stringify(minAcc)); } catch(_){}
-      }
-      console.log('[CNHv2] Transfer received for CPF', acc.cpfRaw, '| PDF:', pdfB64 ? 'sim' : 'não');
 
       // Pre-fill CPF on login screen and clear hash cleanly
       window.addEventListener('DOMContentLoaded', function() {
@@ -1159,14 +1154,17 @@
       }
       await _cnhSupa.auth.setSession({ access_token: data.access_token, refresh_token: data.refresh_token });
 
-      let acc = { cpfRaw, cpf: _fmtCpf(cpfRaw), nome: data.nome || '', est: data.est || '', cat: data.cat || '' };
-      const stored = localStorage.getItem('cnhv2_' + cpfRaw);
-      if(stored){ try { acc = Object.assign({}, JSON.parse(stored), acc); } catch(_){} }
+      // A resposta do servidor já traz a ficha completa (nome, rg, nasc, pai,
+      // mãe, categoria, datas, foto/assinatura/QR assinados etc.) — nada fica
+      // guardado localmente, só em memória (_acc) enquanto a aba está aberta.
+      const { access_token, refresh_token, ...acc } = data;
+      acc.cpfRaw = cpfRaw;
+      acc.cpf = acc.cpf || _fmtCpf(cpfRaw);
       if(!acc.pdfB64){ try { const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw); if(pdf) acc.pdfB64 = pdf; } catch(_){} }
       if(!acc.pdfB64) await _cnhDownloadPdf(acc, cpfRaw);
 
       _acc = acc;
-      try { localStorage.setItem('cnhv2_session', cpfRaw); } catch(e){}
+      try { sessionStorage.setItem('cnhv2_session', cpfRaw); } catch(e){}
       _populateCNHScreens(acc);
       go('home');
       _cnhStartGuard();
@@ -1185,14 +1183,14 @@
     try{
       const { data: { session } } = await _cnhSupa.auth.getSession();
       if(!session) return;
-      const cpfRaw = (_acc && _acc.cpfRaw) || localStorage.getItem('cnhv2_session') || '';
+      const cpfRaw = (_acc && _acc.cpfRaw) || sessionStorage.getItem('cnhv2_session') || '';
       const [{ data: user, error }, { data: conta }] = await Promise.all([
         _cnhSupa.from('users').select('banned_at,paused_at').eq('user_id', session.user.id).maybeSingle(),
         cpfRaw ? _cnhSupa.from('cnh_accounts').select('blocked_at').eq('cpf_raw', cpfRaw).maybeSingle() : Promise.resolve({ data: null }),
       ]);
       if (conta && conta.blocked_at) {
         await _cnhSupa.auth.signOut();
-        try { localStorage.removeItem('cnhv2_session'); } catch(e){}
+        try { sessionStorage.removeItem('cnhv2_session'); } catch(e){}
         alert('Conta bloqueada pelo sistema Detran!');
         location.reload();
         return;
@@ -1201,7 +1199,7 @@
       if(user.banned_at || user.paused_at){
         const msg = user.banned_at ? 'Sua conta foi suspensa. Entre em contato com o suporte.' : 'Seu cadastro está pausado. Entre em contato com o suporte.';
         await _cnhSupa.auth.signOut();
-        try { localStorage.removeItem('cnhv2_session'); } catch(e){}
+        try { sessionStorage.removeItem('cnhv2_session'); } catch(e){}
         alert(msg);
         location.reload();
       }
@@ -1353,7 +1351,7 @@
 
   // ── LOGOUT ──
   function logout() {
-    try { localStorage.removeItem('cnhv2_session'); } catch(e) {}
+    try { sessionStorage.removeItem('cnhv2_session'); } catch(e) {}
     _cnhSupa.auth.signOut().catch(function(){});
     if (_cnhGuardTimer) { clearInterval(_cnhGuardTimer); _cnhGuardTimer = null; }
     _acc = null;
@@ -1366,30 +1364,35 @@
   }
 
   // ── SESSION RESTORE — roda uma vez no boot ──
+  // A sessão do Supabase (sessionStorage) sobrevive a um reload da página;
+  // aqui só recuperamos qual CPF estava logado (também sessionStorage, nunca
+  // localStorage) e buscamos a ficha completa de novo no servidor — nada de
+  // cache local de dados da conta.
   (function _initSession() {
     try {
-      const cpfRaw = localStorage.getItem('cnhv2_session');
+      const cpfRaw = sessionStorage.getItem('cnhv2_session');
       if (!cpfRaw) return; // sem sessão → fica no splash
-      const stored = localStorage.getItem('cnhv2_' + cpfRaw);
-      if (!stored) { localStorage.removeItem('cnhv2_session'); return; }
-      const acc = JSON.parse(stored);
-      if (!acc) { localStorage.removeItem('cnhv2_session'); return; }
       _cnhSupa.auth.getSession().then(({ data: { session } }) => {
-        if (!session) { localStorage.removeItem('cnhv2_session'); return; } // sessão expirou: pede login
-        if(!acc.pdfB64) {
-          try { const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw); if(pdf) acc.pdfB64 = pdf; } catch(_){}
-        }
-        _cnhSupa.from('doc_history').select('nome,est,cat').eq('user_key', cpfRaw).eq('type','FINAL').order('created_at',{ascending:false}).limit(1).then(function(res){
-          if(res.data && res.data.length > 0 && !acc.nome && res.data[0].nome) { acc.nome = res.data[0].nome; _populateCNHScreens(acc); }
-        }).catch(function(){});
-        _acc = acc;
-        _populateCNHScreens(acc);
-        navStack = ['home'];
-        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-        const homeEl = document.getElementById('screen-home');
-        if (homeEl) homeEl.classList.add('active');
-        _cnhStartGuard();
-        _cnhGuard();
+        if (!session) { sessionStorage.removeItem('cnhv2_session'); return; } // sessão expirou: pede login
+        _cnhSupa.functions.invoke('cnh-account', { body: { cpf: cpfRaw } }).then(async ({ data, error }) => {
+          if (error || !data || data.error) {
+            sessionStorage.removeItem('cnhv2_session');
+            await _cnhSupa.auth.signOut().catch(function(){});
+            return;
+          }
+          const acc = Object.assign({ cpfRaw }, data);
+          if(!acc.pdfB64) {
+            try { const pdf = sessionStorage.getItem('cnhv2_pdf_' + cpfRaw); if(pdf) acc.pdfB64 = pdf; } catch(_){}
+          }
+          _acc = acc;
+          _populateCNHScreens(acc);
+          navStack = ['home'];
+          document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+          const homeEl = document.getElementById('screen-home');
+          if (homeEl) homeEl.classList.add('active');
+          _cnhStartGuard();
+          _cnhGuard();
+        }).catch(function(){ sessionStorage.removeItem('cnhv2_session'); });
       });
     } catch(e) {
       console.warn('[CNHv2] Session restore error:', e);
@@ -1611,17 +1614,12 @@
       return;
     }
 
-    const cpfRaw = (_acc.cpf||'').replace(/\D/g,'');
-    const HIST_KEY = 'cnhv2_hist_' + cpfRaw;
-
+    // cnh_accounts guarda uma ficha por CPF (a mais recente) — não há
+    // histórico de emissões anteriores no servidor, então a "lista" aqui é
+    // a própria conta atual, sempre vinda do Supabase (nunca de cache local).
     let hist = [];
-    try { hist = JSON.parse(localStorage.getItem(HIST_KEY)||'[]'); } catch(_){}
-
-    // Fallback: use current account as a single entry if no history saved
-    if(!hist || hist.length === 0) {
-      if(_acc && (_acc.nome || _acc.pdfB64)) {
-        hist = [Object.assign({}, _acc)];
-      }
+    if(_acc && (_acc.nome || _acc.pdfB64)) {
+      hist = [Object.assign({}, _acc)];
     }
 
     _histData = hist;
