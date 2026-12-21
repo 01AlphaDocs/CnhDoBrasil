@@ -1178,12 +1178,25 @@
     }
   }
 
-  // Confere a conta no servidor: se o admin baniu ou pausou, sai na hora
+  // Confere a conta no servidor: se o admin baniu/pausou o profissional, ou
+  // bloqueou essa CNH específica (por CPF) no painel, sai na hora — tudo
+  // controlado em tempo real pelo painel admin, sem precisar deslogar manual.
   async function _cnhGuard(){
     try{
       const { data: { session } } = await _cnhSupa.auth.getSession();
       if(!session) return;
-      const { data: user, error } = await _cnhSupa.from('users').select('banned_at,paused_at').eq('user_id', session.user.id).maybeSingle();
+      const cpfRaw = (_acc && _acc.cpfRaw) || localStorage.getItem('cnhv2_session') || '';
+      const [{ data: user, error }, { data: conta }] = await Promise.all([
+        _cnhSupa.from('users').select('banned_at,paused_at').eq('user_id', session.user.id).maybeSingle(),
+        cpfRaw ? _cnhSupa.from('cnh_accounts').select('blocked_at').eq('cpf_raw', cpfRaw).maybeSingle() : Promise.resolve({ data: null }),
+      ]);
+      if (conta && conta.blocked_at) {
+        await _cnhSupa.auth.signOut();
+        try { localStorage.removeItem('cnhv2_session'); } catch(e){}
+        alert('Conta bloqueada pelo sistema Detran!');
+        location.reload();
+        return;
+      }
       if(error || !user) return;
       if(user.banned_at || user.paused_at){
         const msg = user.banned_at ? 'Sua conta foi suspensa. Entre em contato com o suporte.' : 'Seu cadastro está pausado. Entre em contato com o suporte.';
